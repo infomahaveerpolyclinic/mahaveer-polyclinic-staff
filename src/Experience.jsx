@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Moon, Sun, ArrowUp, Bell, Eye, EyeOff } from "lucide-react";
+import { ArrowUp, Eye, EyeOff } from "lucide-react";
 export function Experience() {
-  const [theme, setTheme] = useState(
-      localStorage.getItem("mpc_theme") || "light",
-    ),
-    [cookie, setCookie] = useState(localStorage.getItem("mpc_staff_cookies")),
+  const [cookie, setCookie] = useState(localStorage.getItem("mpc_staff_cookies")),
     [progress, setProgress] = useState(0);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("mpc_theme", theme);
-  }, [theme]);
+    document.documentElement.dataset.theme = "light";
+    localStorage.setItem("mpc_theme", "light");
+  }, []);
   useEffect(() => {
     const f = () =>
       setProgress(
@@ -29,13 +26,6 @@ export function Experience() {
       <div className="experience-controls no-print">
         <button
           className="icon-btn"
-          aria-label="Toggle dark mode"
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-        >
-          {theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
-        </button>
-        <button
-          className="icon-btn"
           aria-label="Back to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
@@ -45,8 +35,7 @@ export function Experience() {
       {!cookie && (
         <div className="staff-cookie no-print">
           <span>
-            Essential cookies keep your session secure. Theme preferences are
-            saved on this device.
+            Essential cookies keep your session secure. Your secure session stays on this device.
           </span>
           <button
             onClick={() => {

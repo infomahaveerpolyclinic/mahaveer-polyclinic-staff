@@ -1,0 +1,524 @@
+/* MAHAVEER · CLINIC WORKSPACE · UI SYSTEM V3
+   Always loaded last. Deliberately removes the green theme and the old
+   large, scrolling navigation. Powder blue / soft lavender / white / peach.
+*/
+:root {
+  color-scheme: light;
+  --powder: #dcecff;
+  --powder-strong: #bdd9fb;
+  --lavender: #eee5ff;
+  --lavender-strong: #dbcaff;
+  --peach: #ffe0d3;
+  --peach-strong: #ffc5ae;
+  --white: #ffffff;
+  --canvas: #f9faff;
+  --ink: #283b58;
+  --subtle-ink: #69788f;
+  --edge: #e3e7f3;
+  --shadow: 0 10px 28px rgba(88, 96, 139, .07);
+  --green: #5f79b5;
+  --deep: #2f456f;
+  --mint: #eee5ff;
+  --muted: #69788f;
+  --line: #e3e7f3;
+  --paper: #fff;
+  --soft: #f9faff;
+  --ops-bg: #f9faff;
+  --ops-panel: #fff;
+  --ops-ink: #283b58;
+  --ops-muted: #69788f;
+  --ops-line: #e3e7f3;
+}
+html { background: var(--canvas); }
+body {
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+.app-shell { background: var(--canvas); color: var(--ink); }
+/* Clear legacy sidebar and render calm primary rail. */
+.sidebar.novo-sidebar,
+.owner-shell .sidebar.novo-sidebar,
+.staff-shell .sidebar.novo-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 45;
+  width: 264px;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 17px 12px 13px;
+  color: var(--ink);
+  border: 0;
+  border-right: 1px solid #dce3f2;
+  background: linear-gradient(165deg, #f6faff 0%, #edf1ff 52%, #f7edff 100%);
+  box-shadow: 10px 0 36px rgba(72, 93, 144, .07);
+  overflow: hidden;
+}
+.novo-top {
+  min-height: 75px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 8px 9px;
+  flex-shrink: 0;
+}
+.novo-top .vector-brand { width: 100%; align-items: flex-start; gap: 4px; }
+.novo-top .vector-brand img,
+[data-theme="dark"] .novo-top .vector-brand img,
+.sidebar.novo-sidebar .vector-brand img {
+  width: 194px;
+  height: auto;
+  max-width: 100%;
+  filter: none;
+}
+.novo-top .vector-brand > small {
+  font-size: 9px;
+  font-weight: 650;
+  color: #8b7bad;
+  letter-spacing: 2.25px;
+  margin: 2px 0 0 3px;
+}
+.novo-close {
+  display: none;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 7px;
+  border-radius: 10px;
+}
+.novo-context {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 3px 5px 13px;
+  padding: 10px 11px;
+  background: #fff;
+  border: 1px solid #e6e8f5;
+  border-radius: 15px;
+  box-shadow: 0 6px 15px rgba(84, 101, 142, .035);
+  flex-shrink: 0;
+}
+.novo-context-symbol {
+  display: grid;
+  place-items: center;
+  color: #6f75b2;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #e0edff, #f3eaff);
+  border-radius: 12px;
+  height: 35px;
+  width: 35px;
+}
+.novo-context-name { display: grid; gap: 2px; min-width: 0; }
+.novo-context-name strong { color: var(--ink); font-size: 12px; line-height: 1.23; font-weight: 680; }
+.novo-context-name small { font-size: 10px; color: #8893a6; line-height: 1.2; }
+.novo-menu {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 2px 4px 10px;
+  max-height: none !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.novo-menu::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+.sidebar.novo-sidebar .novo-menu button {
+  flex-shrink: 0;
+  min-height: 37px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #53637e;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 11px;
+  margin: 0;
+  box-shadow: none;
+  transform: none;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.sidebar.novo-sidebar .novo-menu button svg { color: #748bb9; flex-shrink: 0; }
+.sidebar.novo-sidebar .novo-menu button:hover { background: #fff; color: #364f82; }
+.sidebar.novo-sidebar .novo-menu .novo-quick {
+  min-height: 40px;
+  margin-bottom: 3px;
+}
+.sidebar.novo-sidebar .novo-menu button.active {
+  background: linear-gradient(100deg, #dceaff 5%, #f1e8ff 100%);
+  color: #304a80;
+  border-color: #d8def7;
+  box-shadow: none;
+}
+.sidebar.novo-sidebar .novo-menu button.active svg { color: #627db3; }
+.novo-nav-caption {
+  margin: 11px 10px 6px;
+  color: #92a0b4;
+  letter-spacing: 1.85px;
+  font-size: 9px;
+  font-weight: 750;
+}
+.novo-group { display: block; flex-shrink: 0; border-radius: 13px; }
+.novo-group.open {
+  background: rgba(255,255,255,.52);
+  padding: 3px 3px 5px;
+  border: 1px solid rgba(206, 214, 239, .6);
+}
+.sidebar.novo-sidebar .novo-menu .novo-group-toggle {
+  min-height: 37px;
+  font-size: 12px;
+  width: 100%;
+}
+.sidebar.novo-sidebar .novo-menu .novo-group-toggle .novo-chevron {
+  margin-left: auto;
+  color: #8490ae;
+  transition: transform .16s;
+}
+.novo-group.open .novo-chevron { transform: rotate(180deg); }
+.novo-subpages[hidden] { display: none !important; }
+.novo-subpages { display: grid; gap: 2px; padding: 0 0 1px 16px; }
+.sidebar.novo-sidebar .novo-menu .novo-subpage {
+  min-height: 31px;
+  padding: 6px 7px;
+  font-size: 11.5px;
+  font-weight: 560;
+  border-radius: 10px;
+}
+.sidebar.novo-sidebar .novo-menu .novo-subpage svg {
+  width: 15px;
+  height: 15px;
+  color: #8596bf;
+}
+.novo-bottom {
+  flex-shrink: 0;
+  padding: 10px 5px 0;
+  border-top: 1px solid #dde4f3;
+  display: grid;
+  gap: 9px;
+}
+.novo-profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 1px 6px;
+}
+.novo-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: #ffe0d3;
+  border-radius: 11px;
+  color: #855979;
+  font-weight: 700;
+}
+.novo-profile > div { min-width: 0; display: grid; gap: 1px; }
+.novo-profile strong { font-size: 11px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.novo-profile small { font-size: 10px; color: #8792a5; }
+.novo-footer-actions { display: flex; gap: 5px; }
+.sidebar.novo-sidebar .novo-footer-actions button {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #e1e7f5;
+  background: rgba(255,255,255,.78);
+  border-radius: 11px;
+  padding: 8px 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #63749b;
+  font-size: 10px;
+  cursor: pointer;
+}
+.sidebar.novo-sidebar .novo-footer-actions button:hover { background: #fff; border-color: #cdd9fa; }
+.sidebar.novo-sidebar .novo-footer-actions button svg { width: 14px; height: 14px; }
+/* Main area: visible work content on first screen, no huge empty headings. */
+.app-shell .workspace {
+  margin-left: 264px;
+  background: transparent;
+  min-width: 0;
+}
+.app-shell .topbar {
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 28;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  padding: 0 22px;
+  background: rgba(255,255,255,.92);
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+}
+.app-shell .topbar .breadcrumb { color: #8a95a7; font-size: 11px; gap: 7px; }
+.app-shell .topbar .breadcrumb strong { color: var(--ink); font-size: 11px; }
+.app-shell .topbar .top-actions { gap: 9px; }
+.app-shell .topbar .top-actions .find-patient,
+.app-shell .topbar .top-actions .icon-btn { color: #6179a7; }
+.app-shell .topbar .top-actions button:hover { background: #f1f5ff; }
+.app-shell .topbar .user-avatar { background: #ffe2d7; color: #745878; }
+.app-shell .topbar .user-info strong { color: var(--ink); }
+.app-shell .topbar .user-info small { color: #8992a5; }
+.app-shell .workspace-main {
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 15px 23px 0;
+}
+.app-shell .page-head {
+  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 0 15px;
+  padding: 13px 17px;
+}
+.app-shell .page-head h1 {
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.15;
+  font-weight: 720;
+  letter-spacing: -.7px;
+  color: var(--ink);
+}
+.app-shell .page-head .eyebrow { display: none; }
+.app-shell .page-head p {
+  color: #74829b;
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 2px;
+  max-width: 850px;
+}
+.app-shell .page-head .btn { align-self: center; flex-shrink: 0; }
+.app-shell h1,.app-shell h2,.app-shell h3,.app-shell h4,
+.app-shell strong { color: var(--ink); }
+.app-shell p, .app-shell .muted, .app-shell .field > span { color: #6c7c98; }
+.app-shell .panel,
+.app-shell .stat,
+.app-shell .alert-card,
+.app-shell .empty,
+.app-shell .loading,
+.app-shell .refreshment-product,
+.app-shell .refreshment-checkout,
+.app-shell .doctor-card,
+.app-shell .patient-card,
+.app-shell .rx-card,
+.app-shell .form-panel {
+  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+}
+.app-shell .panel-head { padding: 14px 16px 0; }
+.app-shell .panel > form { padding: 16px; }
+.app-shell .stat-grid { gap: 11px; margin-bottom: 15px; }
+.app-shell .stat { padding: 13px 15px; }
+.app-shell .stat > div { font-size: 11px; }
+.app-shell .stat > div svg { width: 17px; height: 17px; color: #7c8fd0; }
+.app-shell .stat > strong { font-size: 25px; color: var(--ink); margin-top: 8px; }
+.app-shell .stat > small { font-size: 10px; color: #8792a5; }
+.app-shell .dashboard-grid,
+.app-shell .ops-two-column,
+.app-shell .ops-order-grid,
+.app-shell .alert-grid,
+.app-shell .refreshment-layout,
+.app-shell .refreshment-grid { gap: 13px; }
+.app-shell .btn {
+  color: #fff;
+  background: #637db9;
+  border: 1px solid #637db9;
+  border-radius: 10px;
+  padding: 8px 13px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: none;
+  font-weight: 620;
+}
+.app-shell .btn:hover { background: #526da9; border-color: #526da9; transform: none; }
+.app-shell .btn.secondary,
+.app-shell .btn.outline,
+.app-shell .btn.text { background: #fff; color: #566f9e; border-color: #d8e1f4; box-shadow: none; }
+.app-shell .btn.danger { color: #865a72; background: #fff2f0; border-color: #f3dadc; }
+.app-shell button:focus-visible,
+.app-shell a:focus-visible,
+.app-shell input:focus,
+.app-shell select:focus,
+.app-shell textarea:focus { outline-color: #bfa6f1; border-color: #bfa6f1; }
+.app-shell input,.app-shell select,.app-shell textarea {
+  border: 1px solid var(--edge);
+  background: #fff;
+  border-radius: 10px;
+  color: var(--ink);
+}
+.app-shell .status,
+.app-shell .badge,
+.app-shell .tag {
+  font-size: 9px;
+  line-height: 1.2;
+  padding: 3px 6px;
+  border-radius: 5px;
+  letter-spacing: .02em;
+  background: #f0f4ff;
+  color: #536e9f;
+  border: 1px solid #e2eafa;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.app-shell .status-unpaid,
+.app-shell .status-failed,
+.app-shell .status-cancelled,
+.app-shell .status-critical { background: #fff0e9; color: #936579; border-color: #f5dedc; }
+.app-shell .status-paid,
+.app-shell .status-active,
+.app-shell .status-completed,
+.app-shell .status-confirmed { background: #ecf1ff; color: #526ca4; border-color: #dfe7fa; }
+.app-shell .toolbar { gap: 10px; }
+.app-shell .table-wrap { background: #fff; border-radius: 13px; border-color: var(--edge); }
+.app-shell th { color: #677998; font-weight: 650; background: #f7f9ff; }
+.app-shell tr { border-color: #edf0f9; }
+.app-shell tbody tr:hover { background: #f7f9ff; }
+.app-shell .tabs button.active { color: #314b83; background: #e9edff; border-color: #d6def8; }
+.app-shell .error {
+  color: #975c70;
+  background: #fff3ee;
+  border: 1px solid #f4dedb;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.app-shell .loading,
+.app-shell .skeleton {
+  background: #f5f7ff;
+  border-color: #e4e8f7;
+}
+.app-shell .loading .skeleton {
+  background: linear-gradient(90deg, #e8eefe 10%, #fff 45%, #f1e6ff 90%);
+  background-size: 220% 100%;
+  animation: novo-shimmer 1.4s linear infinite;
+}
+@keyframes novo-shimmer { 0% { background-position: 160% 0; } 100% { background-position: -70% 0; } }
+.app-shell .toast,
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  color: #3f5a88;
+  background: #fff;
+  border: 1px solid #d9e5fb;
+  border-left: 3px solid #abc7ef;
+  box-shadow: 0 15px 45px rgba(62, 84, 135, .12);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+  z-index: 100;
+}
+.modal,dialog { color: var(--ink); background: #fff; border-radius: 18px; border-color: #e2e7f4; }
+.modal .eyebrow { color: #8f80b7; }
+.app-shell .workspace-footer { margin-top: 20px; color: #9aa5b6; }
+/* Unique accents by workflow — no generic full-screen copy/paste cards. */
+.page-queue { --page-color: #bcd9fa; --page-tint: #f4f8ff; }
+.page-appointments { --page-color: #cfdcff; --page-tint: #f6f8ff; }
+.page-patients { --page-color: #d2d7ff; --page-tint: #f7f7ff; }
+.page-crm { --page-color: #d7c5fa; --page-tint: #f9f5ff; }
+.page-doctors { --page-color: #dbcbff; --page-tint: #faf7ff; }
+.page-lab { --page-color: #ded1ff; --page-tint: #fbf8ff; }
+.page-lab-exchange { --page-color: #e2cefc; --page-tint: #faf6ff; }
+.page-rehab { --page-color: #d5ccff; --page-tint: #f8f6ff; }
+.page-pharmacy { --page-color: #f9d4c7; --page-tint: #fff9f6; }
+.page-orders { --page-color: #ffcdbd; --page-tint: #fff8f5; }
+.page-inventory { --page-color: #f5d5c7; --page-tint: #fffaf6; }
+.page-purchases { --page-color: #f7dfd5; --page-tint: #fffbf7; }
+.page-refreshments { --page-color: #f6cbbe; --page-tint: #fff7f4; }
+.page-billing { --page-color: #dfd5ff; --page-tint: #fcf9ff; }
+.page-insights { --page-color: #f6d8ce; --page-tint: #fff9f6; }
+.page-reports { --page-color: #f5d7c9; --page-tint: #fffaf7; }
+.page-payment-review { --page-color: #ffd4c5; --page-tint: #fff7f3; }
+.page-alerts { --page-color: #e6d6ff; --page-tint: #fbf8ff; }
+.page-requests { --page-color: #dfd0ff; --page-tint: #faf7ff; }
+.page-catalog { --page-color: #d6e4ff; --page-tint: #f6faff; }
+.page-users { --page-color: #e2d4fc; --page-tint: #faf7ff; }
+.page-audit { --page-color: #f1d9ff; --page-tint: #fcf8ff; }
+.page-operations { --page-color: #e4d4fa; --page-tint: #fbf8ff; }
+.page-settings { --page-color: #f8dcd0; --page-tint: #fffaf7; }
+.app-shell .page-head {
+  background: linear-gradient(100deg, var(--page-tint, #f9faff), #fff 75%);
+  border-left: 4px solid var(--page-color, #dcecff);
+}
+.app-shell .panel,
+.app-shell .stat { border-top-color: var(--page-color, #e3e7f3); }
+.page-queue .queue-number { color: #597fc0; }
+.page-refreshments .refreshment-checkout { background: linear-gradient(155deg,#fff9f7,#fff); }
+.page-lab .table-wrap, .page-lab-exchange .table-wrap { border-left: 2px solid #e1d4ff; }
+.page-pharmacy .table-wrap, .page-orders .table-wrap { border-left: 2px solid #f8d5c9; }
+.page-insights .stat:nth-child(2n), .page-reports .stat:nth-child(2n) { background: #fff9f7; }
+.page-queue .stat:first-child, .page-appointments .stat:first-child { background: #f6faff; }
+/* Login updated as well: do not show any old green panels. */
+.login-page,
+.login-form-section { background: #f9faff; }
+.login-story { background: linear-gradient(145deg, #bdd9fb 0%, #e8dfff 61%, #ffdfd0 100%); color: var(--ink); }
+.login-story h1,.login-story h2,.login-story p { color: var(--ink); }
+.login-story .vector-brand img { filter: none; }
+.login-form,.login-form-section { background: #fff; color: var(--ink); }
+.staff-cookie { background: #fff; color: var(--ink); border-color: #dbe5f5; }
+.staff-cookie button { background: #637db9; color: #fff; }
+.scroll-progress { background: #bca9eb; }
+.experience-controls .icon-btn { background: #fff; border-color: #e3e7f3; color: #6178a8; }
+/* Keep all links accessible without showing a dated browser scrollbar. */
+.sidebar.novo-sidebar * { scrollbar-width: none; }
+.sidebar.novo-sidebar *::-webkit-scrollbar { display: none; }
+@media (max-width: 1100px) {
+  .sidebar.novo-sidebar { width: 244px; }
+  .app-shell .workspace { margin-left: 244px; }
+  .app-shell .workspace-main { padding: 13px 15px 0; }
+  .app-shell .topbar { padding: 0 14px; }
+}
+@media (max-width: 800px) {
+  .sidebar.novo-sidebar {
+    width: min(280px, 90vw);
+    z-index: 80;
+    box-shadow: 24px 0 50px rgba(70,80,129,.16);
+    transform: translateX(-110%);
+    transition: transform .2s ease;
+  }
+  .sidebar.novo-sidebar.open { transform: translateX(0); }
+  .app-shell .workspace { margin-left: 0; }
+  .app-shell .topbar { height: 56px; padding: 0 13px; }
+  .app-shell .workspace-main { padding: 12px 12px 0; }
+  .app-shell .page-head { padding: 12px 13px; gap: 8px; border-radius: 13px; }
+  .app-shell .page-head h1 { font-size: 22px; }
+  .app-shell .page-head .btn { font-size: 11px; }
+  .novo-close { display: grid; place-items: center; }
+  .app-shell .stat-grid.four { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  .app-shell .topbar .user-info { display: none; }
+  .app-shell .page-head { flex-wrap: wrap; }
+  .app-shell .page-head .btn { max-width: 100%; }
+  .app-shell .page-head h1 { font-size: 20px; }
+  .app-shell .page-head p { font-size: 11px; }
+  .app-shell .stat { padding: 11px; }
+  .app-shell .stat > strong { font-size: 21px; }
+}
+@media print {
+  .sidebar.novo-sidebar, .topbar, .novo-footer-actions { display:none !important; }
+  .app-shell .workspace { margin-left:0; }
+  .app-shell .panel, .app-shell .stat { box-shadow: none; border:1px solid #ddd; }
+}

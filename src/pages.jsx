@@ -234,10 +234,10 @@ export function Dashboard({ user, version, navigate, owner }) {
                       style={{
                         width: (Math.max(0, v) / total) * 100 + "%",
                         background: [
-                          "#39715c",
-                          "#a5bd80",
+                          "#3a537c",
+                          "#96a4d7",
                           "#dfbd76",
-                          "#85aaa6",
+                          "#637db4",
                         ][i],
                       }}
                     />
