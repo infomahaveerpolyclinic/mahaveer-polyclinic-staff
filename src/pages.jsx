@@ -1,3 +1,6 @@
+import { canUsePage } from "./PageAccess";
+import PieChart from "./components/PieChart";
+import { CatalogThumbnail } from "./components/CatalogThumbnail";
 import { PurchaseForm } from "./OpsPages";
 import React, { useState, useEffect } from "react";
 import {
@@ -466,7 +469,7 @@ export function Patients({
         description="Find a returning patient before creating a new record."
         action={
           ["owner", "receptionist"].includes(user.role) && (
-            <Button onClick={() => setForm({})}>
+            <Button write onClick={() => setForm({})}>
               <Plus size={17} /> Register patient
             </Button>
           )
@@ -612,7 +615,7 @@ export function Appointments({
         description="Online requests and reception bookings, in one schedule."
         action={
           reception && (
-            <Button onClick={() => setForm(true)}>
+            <Button write onClick={() => setForm(true)}>
               <Plus size={17} /> New appointment
             </Button>
           )
@@ -703,12 +706,12 @@ export function Appointments({
                 render: (a) => (
                   <div className="row-actions">
                     {reception && a.status === "requested" && (
-                      <Button variant="small" onClick={() => bill(a)}>
+                      <Button write variant="small" onClick={() => bill(a)}>
                         Collect payment
                       </Button>
                     )}
                     {reception && a.status === "confirmed" && (
-                      <Button
+                      <Button write
                         variant="small"
                         busy={busy === a.id}
                         onClick={() => change(a, "arrived")}
@@ -717,7 +720,7 @@ export function Appointments({
                       </Button>
                     )}
                     {clinical && a.status === "arrived" && (
-                      <Button
+                      <Button write
                         variant="small"
                         onClick={() => change(a, "in_consultation")}
                       >
@@ -725,7 +728,7 @@ export function Appointments({
                       </Button>
                     )}
                     {clinical && a.status === "in_consultation" && (
-                      <Button variant="small" onClick={() => setEncounter(a)}>
+                      <Button write variant="small" onClick={() => setEncounter(a)}>
                         Consultation
                       </Button>
                     )}
@@ -734,7 +737,7 @@ export function Appointments({
                       !["requested", "cancelled", "no_show"].includes(
                         a.status,
                       ) && (
-                        <Button variant="text" onClick={() => bill(a)}>
+                        <Button variant="text" onClick={() => openInvoice(a.invoice_id)} disabled={!a.invoice_id}>
                           View bill
                         </Button>
                       )}
@@ -759,7 +762,7 @@ export function Appointments({
                     {reception &&
                       a.status === "confirmed" &&
                       new Date(a.starts_at) < new Date() && (
-                        <Button
+                        <Button write
                           variant="text"
                           onClick={() => change(a, "no_show")}
                         >
@@ -808,17 +811,19 @@ export function Appointments({
 }
 export function Doctors({ user, catalog, version, refresh, notify }) {
   const [selected, setSelected] = useState(null),
+    [editor, setEditor] = useState(null),
     [add, setAdd] = useState(null),
     [error, setError] = useState("");
+  const { data: staff } = useLoad(user.role === "owner" ? "/admin/users" : null, version);
   const mine = ["doctor", "physio"].includes(user.role);
   const rows = catalog.doctors.filter(
     (d) => !mine || Number(d.user_id) === Number(user.id),
   );
   const { data: slots, loading } = useLoad(
-    "/slots?doctor_id=" + (selected?.id || rows[0]?.id || 1),
+    (selected || rows[0]) ? "/slots?doctor_id=" + (selected?.id || rows[0]?.id) : null,
     version,
   );
-  const d = selected || rows[0];
+  const d = rows.find((row) => row.id === selected?.id) || rows[0];
   async function block(s) {
     try {
       await api("/slots/" + s.id, {
@@ -836,6 +841,7 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
       <PageHead
         title={mine ? "My availability" : "Doctors & availability"}
         description="Doctor profiles, qualifications and appointment schedules."
+        action={user.role === "owner" && <Button onClick={() => setEditor({})}><Plus size={16} /> Add doctor</Button>}
       />
       <div className="doctor-directory">
         {rows.map((d) => (
@@ -849,9 +855,9 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
             key={d.id}
             onClick={() => setSelected(d)}
           >
-            <span className="avatar large">
-              {d.name.replace("Dr. ", "")[0]}
-            </span>
+            {d.image_url ? <CatalogThumbnail src={d.image_url} name={d.name} className="doctor-thumbnail" /> : (
+              <span className="avatar large">{d.name.replace("Dr. ", "")[0]}</span>
+            )}
             <h3>{d.name}</h3>
             <p>{d.specialization}</p>
             <small>{d.qualification}</small>
@@ -872,9 +878,12 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
               </p>
               {d.referred_by && <p>Introduced by {d.referred_by}</p>}
             </div>
-            <Button onClick={() => setAdd(d)}>
-              <Plus size={17} /> Add availability
-            </Button>
+            <div className="row-actions">
+              {user.role === "owner" && <Button variant="secondary small" onClick={() => setEditor(d)}>Edit profile</Button>}
+              <Button write onClick={() => setAdd(d)}>
+                <Plus size={17} /> Add availability
+              </Button>
+            </div>
           </div>
           <ErrorBox error={error} />
           {loading ? (
@@ -907,7 +916,7 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
                   render: (s) =>
                     !s.appointment_id &&
                     new Date(s.starts_at) > new Date() && (
-                      <Button variant="text" onClick={() => block(s)}>
+                      <Button write variant="text" onClick={() => block(s)}>
                         {s.available ? "Block slot" : "Reopen slot"}
                       </Button>
                     ),
@@ -917,6 +926,8 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
           )}
         </section>
       )}
+      {editor && <CatalogForm type="doctors" record={editor.id ? editor : null} catalog={catalog} users={staff || []}
+        onClose={() => setEditor(null)} onSaved={(message) => { refresh(); notify(message); }} />}
       {add && (
         <AvailabilityForm
           doctor={add}
@@ -941,7 +952,7 @@ export function Labs({ user, catalog, version, refresh, notify }) {
         title="Laboratory"
         description="Follow every sample from order to reviewed report."
         action={
-          <Button onClick={() => setNewOrder(true)}>
+          <Button write onClick={() => setNewOrder(true)}>
             <Plus size={17} /> New lab order
           </Button>
         }
@@ -1050,6 +1061,10 @@ export function Pharmacy({
   const { data, error, loading } = useLoad("/prescriptions", version),
     [sale, setSale] = useState(null),
     [q, setQ] = useState("");
+  const results = (data || []).filter((record) =>
+    [record.patient_name, record.doctor_name, record.patient_no, ...(record.items || []).map((item) => item.name)]
+      .some((value) => String(value || "").toLowerCase().includes(q.trim().toLowerCase())),
+  );
   const canDispense = ["owner", "pharmacy"].includes(user.role);
   return (
     <>
@@ -1058,32 +1073,27 @@ export function Pharmacy({
         description="Prescriptions, medicine quantities and the referring clinician."
         action={
           canDispense && (
-            <Button onClick={() => setSale({})}>
+            <Button write onClick={() => setSale({})}>
               <Plus size={17} /> New OTC sale
             </Button>
           )
         }
       />
       <div className="panel">
-        <div className="toolbar">
-          <SearchBox
+        <div className="toolbar catalog-toolbar">
+          <SearchBox compact
             value={q}
             onChange={setQ}
-            placeholder="Search patient or prescriber"
+            placeholder="Search patient, prescriber or medicine"
           />
+          {!loading && <small className="search-result-count">{results.length} {results.length === 1 ? "prescription" : "prescriptions"}</small>}
         </div>
         <ErrorBox error={error} />
         {loading ? (
           <Loading />
         ) : (
           <div className="rx-list">
-            {(data || [])
-              .filter((r) =>
-                (r.patient_name + " " + r.doctor_name + " " + r.patient_no)
-                  .toLowerCase()
-                  .includes(q.toLowerCase()),
-              )
-              .map((r) => (
+            {results              .map((r) => (
                 <article className="rx-card" key={r.id}>
                   <div className="row-between">
                     <div>
@@ -1126,17 +1136,17 @@ export function Pharmacy({
                       (i) => Number(i.quantity) > Number(i.dispensed_quantity),
                     ) && (
                       <div className="form-actions">
-                        <Button onClick={() => setSale(r)}>
+                        <Button write onClick={() => setSale(r)}>
                           Dispense medicines <ArrowRight size={17} />
                         </Button>
                       </div>
                     )}
                 </article>
               ))}
-            {!data?.length && (
+            {!results.length && (
               <Empty
-                title="No prescriptions yet"
-                text="Prescriptions issued by clinicians will appear here."
+                title={q.trim() ? "No matching prescriptions" : "No prescriptions yet"}
+                text={q.trim() ? "Try a different patient, prescriber or medicine." : "Prescriptions issued by clinicians will appear here."}
               />
             )}
           </div>
@@ -1278,16 +1288,19 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
     refresh();
     notify(s);
   };
-  const items = (data?.items || []).filter((i) =>
-    (i.name + " " + i.sku).toLowerCase().includes(q.toLowerCase()),
-  );
+  const matchesSearch = (row) => [row.name, row.sku, row.generic_name, row.batch_no, row.supplier_name]
+    .some((value) => String(value || "").toLowerCase().includes(q.trim().toLowerCase()));
+  const items = (data?.items || []).filter(matchesSearch);
+  const batches = (data?.batches || []).filter(matchesSearch);
+  const movements = (data?.movements || []).filter(matchesSearch);
+  const resultCount = (tab === "Stock summary" ? items : tab === "Batches" ? batches : movements).length;
   return (
     <>
       <PageHead
         title="Inventory"
         description="Track available stock, batch expiry and every stock movement."
         action={
-          <Button onClick={() => setReceive(true)}>
+          canUsePage(user, "purchases", "write") && <Button write onClick={() => setReceive(true)}>
             <Plus size={17} /> Receive stock
           </Button>
         }
@@ -1318,12 +1331,13 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
         />
       </div>
       <section className="panel">
-        <div className="toolbar">
-          <SearchBox
+        <div className="toolbar catalog-toolbar">
+          <SearchBox compact
             value={q}
             onChange={setQ}
-            placeholder="Search medicine, stock item or SKU"
+            placeholder="Search item, SKU or batch"
           />
+          {!loading && <small className="search-result-count">{resultCount} {resultCount === 1 ? "result" : "results"}</small>}
         </div>
         <div className="tabs">
           {["Stock summary", "Batches", "Movement ledger"].map((t) => (
@@ -1346,11 +1360,9 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
               {
                 title: "Item",
                 render: (i) => (
-                  <div>
-                    <strong>{i.name}</strong>
-                    <small>
-                      {i.sku} · {i.generic_name}
-                    </small>
+                  <div className="stock-item-cell">
+                    <CatalogThumbnail src={i.image_url} name={i.name} />
+                    <div><strong>{i.name}</strong><small>{[i.sku, i.generic_name].filter(Boolean).join(" · ")}</small></div>
                   </div>
                 ),
               },
@@ -1380,11 +1392,12 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
           />
         ) : tab === "Batches" ? (
           <Table
-            rows={(data?.batches || []).filter((b) =>
-              b.name.toLowerCase().includes(q.toLowerCase()),
-            )}
+            rows={batches}
             columns={[
-              { title: "Item", key: "name" },
+              { title: "Item", render: (row) => <div className="stock-item-cell">
+                <CatalogThumbnail src={row.image_url} name={row.name} />
+                <strong>{row.name}</strong>
+              </div> },
               { title: "Batch", key: "batch_no" },
               { title: "Supplier", key: "supplier_name" },
               {
@@ -1407,7 +1420,7 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
                 title: "",
                 render: (b) =>
                   ["owner", "inventory"].includes(user.role) && (
-                    <Button variant="text" onClick={() => setAdjust(b)}>
+                    <Button write variant="text" onClick={() => setAdjust(b)}>
                       Adjust
                     </Button>
                   ),
@@ -1416,17 +1429,15 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
           />
         ) : (
           <Table
-            rows={(data?.movements || []).filter((b) =>
-              b.name.toLowerCase().includes(q.toLowerCase()),
-            )}
+            rows={movements}
             columns={[
               { title: "Date", render: (m) => dateOnly(m.created_at) },
               {
                 title: "Item / batch",
                 render: (m) => (
-                  <div>
-                    {m.name}
-                    <small>{m.batch_no}</small>
+                  <div className="stock-item-cell">
+                    <CatalogThumbnail src={m.image_url} name={m.name} />
+                    <div><strong>{m.name}</strong><small>{m.batch_no}</small></div>
                   </div>
                 ),
               },
@@ -1475,7 +1486,7 @@ export function Rehab({ user, catalog, version, refresh, notify }) {
         description="Keep treatment plans, session notes and progress together."
         action={
           canEdit && (
-            <Button onClick={() => setPlan({})}>
+            <Button write onClick={() => setPlan({})}>
               <Plus size={17} /> New care plan
             </Button>
           )
@@ -1517,7 +1528,7 @@ export function Rehab({ user, catalog, version, refresh, notify }) {
                   View progress
                 </Button>
                 {canEdit && r.status === "active" && (
-                  <Button variant="small" onClick={() => setPlan(r)}>
+                  <Button write variant="small" onClick={() => setPlan(r)}>
                     Record session
                   </Button>
                 )}
@@ -1556,7 +1567,7 @@ export function Rehab({ user, catalog, version, refresh, notify }) {
     </>
   );
 }
-export function Requests({ version, refresh, notify }) {
+export function Requests({ version, refresh, notify, canWrite }) {
   const { data, error, loading } = useLoad("/requests", version);
   const [err, setErr] = useState("");
   async function change(r, status) {
@@ -1589,7 +1600,7 @@ export function Requests({ version, refresh, notify }) {
                 <p>{request.message}</p>
               </div>
               <Field label={"Status for " + request.name}>
-                <select value={request.status} onChange={(event) => change(request, event.target.value)}>
+                <select disabled={!canWrite} value={request.status} onChange={(event) => change(request, event.target.value)}>
                   {["new", "contacted", "resolved"].map((status) => (
                     <option key={status} value={status}>{label(status)}</option>
                   ))}
@@ -1675,6 +1686,13 @@ export function Reports({ user, version, notify }) {
                   { title: "Billed", render: (r) => money(r.billed_paise) },
                 ]}
               />
+              <PieChart title="Referred patients by source type"
+                items={Object.entries(data.referrals.reduce((counts, row) => {
+                  const kind = label(row.kind);
+                  counts[kind] = (counts[kind] || 0) + Number(row.patients);
+                  return counts;
+                }, {})).map(([name, value]) => ({ label: name, value }))}
+                note="Registered patients with a referral, all time." />
               <div className="panel-head">
                 <h3>Referral sources</h3>
                 <span className="muted">Patient count is all-time</span>
@@ -1822,7 +1840,7 @@ export function StaffAccess({ user, version, refresh, notify }) {
     <>
       <PageHead
         title="Staff & permissions"
-        description="Each account has one role. Access checks also apply on the clinic server."
+        description="Manage staff accounts and page permissions within each role."
         action={
           <Button onClick={() => setForm({})}>
             <Plus size={17} /> Add staff account

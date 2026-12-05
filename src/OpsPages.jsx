@@ -1,3 +1,4 @@
+import PieChart from "./components/PieChart";
 import React, { useEffect, useState } from "react";
 import {
   Bell,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api, API, money, paise, today, dateOnly, time, label } from "./api";
+import { CatalogImageField, readCatalogImage } from "./components/CatalogImageField";
 import {
   Button,
   Field,
@@ -223,7 +225,7 @@ export function QueueDesk({
                   <div className="row-actions">
                     {["waiting", "called", "skipped"].includes(t.status) && (
                       <Button
-                        variant="small"
+                        write variant="small"
                         onClick={() =>
                           setConfirm({
                             id: t.id,
@@ -246,7 +248,7 @@ export function QueueDesk({
                     )}
                     {t.status === "called" && !t.appointment_id && (
                       <Button
-                        variant="small"
+                        write variant="small"
                         onClick={() =>
                           setConfirm({
                             id: t.id,
@@ -365,7 +367,7 @@ export function PaymentsReview({
                 render: (r) =>
                   r.status === "pending" ? (
                     <div className="row-actions">
-                      <Button
+                      <Button write
                         variant="small"
                         onClick={() => {
                           setSelected({ ...r, approved: true });
@@ -374,7 +376,7 @@ export function PaymentsReview({
                       >
                         Verify
                       </Button>
-                      <Button
+                      <Button write
                         variant="text danger"
                         onClick={() => {
                           setSelected({ ...r, approved: false });
@@ -470,7 +472,7 @@ export function DoctorCRM({
         title="My practice"
         description="Today’s care, collected revenue, referrals and schedule."
         action={
-          <Button onClick={() => setForm(true)}>
+          <Button write onClick={() => setForm(true)}>
             Record referral <Plus size={16} />
           </Button>
         }
@@ -581,7 +583,7 @@ export function DoctorCRM({
                         Number(data.doctor?.consultation_fee_paise || 0) / 100
                       }
                     />
-                    <Button busy={a.busy}>Update fee</Button>
+                    <Button write busy={a.busy}>Update fee</Button>
                   </div>
                   <p className="muted">
                     Previously issued bills keep their saved prices.
@@ -705,7 +707,7 @@ export function AlertsPage({ version, refresh, notify, user }) {
               <h3>{r.title}</h3>
               <p>{r.detail || r.message}</p>
               {r.created_at && !r.read_at && (
-                <Button
+                <Button write
                   variant="text"
                   onClick={async () => {
                     try {
@@ -756,7 +758,7 @@ export function Purchases({
         description="Every stock receipt links to an invoice, supplier, batch, expiry and cost."
         action={
           ["owner", "pharmacy", "inventory"].includes(user.role) && (
-            <Button onClick={() => setForm(true)}>
+            <Button write onClick={() => setForm(true)}>
               <Plus size={16} />
               Receive against bill
             </Button>
@@ -846,7 +848,7 @@ export function Purchases({
                 render: (b) =>
                   ["owner", "accountant"].includes(user.role) &&
                   Number(b.balance_paise) > 0 && (
-                    <Button variant="small" onClick={() => setPayment(b)}>
+                    <Button write variant="small" onClick={() => setPayment(b)}>
                       Record payment
                     </Button>
                   ),
@@ -1165,7 +1167,7 @@ export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
               )}
               <div className="form-actions">
                 {next(o).map((action) => (
-                  <Button
+                  <Button write
                     variant={action === "reject" ? "text danger" : "small"}
                     key={action}
                     onClick={() => setSelected({ ...o, action })}
@@ -1242,6 +1244,7 @@ export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
   );
 }
 export function LabExchange({
+  canWrite,
   version,
   refresh,
   notify,
@@ -1355,7 +1358,7 @@ export function LabExchange({
               </a>
             </p>
           )}
-          {selected.status !== "released" && (
+          {canWrite && selected.status !== "released" && (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -1404,7 +1407,7 @@ export function LabExchange({
               },
             ]}
           />
-          <form
+          {canWrite && <form
             onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -1438,16 +1441,17 @@ export function LabExchange({
             </Field>
             <ErrorBox error={a.err} />
             <Button busy={a.busy}>Add to sample ledger</Button>
-          </form>
+          </form>}
         </Modal>
       )}
     </>
   );
 }
-export function Refreshments({ version, refresh, notify, openInvoice }) {
+export function Refreshments({ user, canWrite, version, refresh, notify, openInvoice }) {
   const { data, error, loading } = useLoad("/refreshments", version),
     [cart, setCart] = useState({}),
-    [confirm, setConfirm] = useState(null);
+    [confirm, setConfirm] = useState(null),
+    [product, setProduct] = useState(false);
   const a = useActions(refresh, notify);
   const total = (data || []).reduce(
     (s, p) => s + Number(p.price_paise) * (cart[p.id] || 0),
@@ -1458,6 +1462,7 @@ export function Refreshments({ version, refresh, notify, openInvoice }) {
       <PageHead
         title="Reception refreshments"
         description="Prices and products are managed by the admin. Confirm cash or settled online payment before selling."
+        action={user.role === "owner" && <Button onClick={() => setProduct(true)}><Plus size={16} /> Add product</Button>}
       />
       <ErrorBox error={error || a.err} />
       <div className="refreshment-layout">
@@ -1471,7 +1476,7 @@ export function Refreshments({ version, refresh, notify, openInvoice }) {
                 <h3>{p.name}</h3>
                 <strong>{money(p.price_paise)}</strong>
                 <p>{p.stock} in stock</p>
-                <Field
+                {canWrite && <Field
                   label="Quantity"
                   type="number"
                   min="0"
@@ -1480,18 +1485,18 @@ export function Refreshments({ version, refresh, notify, openInvoice }) {
                   onChange={(e) =>
                     setCart({ ...cart, [p.id]: Number(e.target.value) })
                   }
-                />
+                />}
               </article>
             ))
           )}
           {!loading && !data?.length && (
             <Empty
               title="No refreshments yet"
-              text="The admin can add products, prices and stock in Operations setup."
+              text={user.role === "owner" ? "Use Add product to create the first item." : "The clinic owner adds products, prices and stock."}
             />
           )}
         </div>
-        <form
+        {canWrite && <form
           className="panel refreshment-checkout"
           onSubmit={(e) => {
             e.preventDefault();
@@ -1515,8 +1520,10 @@ export function Refreshments({ version, refresh, notify, openInvoice }) {
           />
           <Field label="Transaction reference (non-cash)" name="reference" />
           <Button disabled={total <= 0}>Review payment & sell</Button>
-        </form>
+        </form>}
       </div>
+      {product && <OpsCatalogEditor editor={{ type: "refreshments" }} onClose={() => setProduct(false)}
+        onSaved={(message) => { refresh(); notify(message); }} />}
       {confirm && (
         <Confirm
           title={"Confirm payment of " + money(total) + "?"}
@@ -1566,7 +1573,7 @@ export function Insights({ version, refresh, notify }) {
         title="Clinic performance"
         description="Cash received, supplier payments, operating expenses and outstanding balances."
         action={
-          <Button onClick={() => setExpense(true)}>
+          <Button write onClick={() => setExpense(true)}>
             <Plus size={16} />
             Record expense
           </Button>
@@ -1656,6 +1663,9 @@ export function Insights({ version, refresh, notify }) {
                 <div className="panel-heading">
                   <h3>Service collections</h3>
                 </div>
+                <PieChart title="Gross collections by service"
+                  items={data.sales.map((row) => ({ label: label(row.kind), value: Number(row.collected_paise) }))}
+                  format={money} note="Received payments before refunds." />
                 <Table
                   rows={data.sales}
                   columns={[
@@ -1738,8 +1748,14 @@ export function Insights({ version, refresh, notify }) {
           </>
         )
       )}
-      {expense && (
-        <Modal title="Record clinic expense" onClose={() => setExpense(false)}>
+      {expense && <ExpenseForm onClose={() => setExpense(false)} onSaved={(message) => { refresh(); notify(message); }} />}
+    </>
+  );
+}
+export function ExpenseForm({ onClose, onSaved }) {
+  const a = useActions();
+  return (
+        <Modal title="Record clinic expense" onClose={onClose}>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -1758,7 +1774,10 @@ export function Insights({ version, refresh, notify }) {
                   }),
                 "Expense recorded",
               );
-              if (ok) setExpense(false);
+              if (ok) {
+                onSaved("Expense recorded");
+                onClose();
+              }
             }}
           >
             <Field label="Category" name="category" required />
@@ -1783,8 +1802,6 @@ export function Insights({ version, refresh, notify }) {
             <Button busy={a.busy}>Save expense</Button>
           </form>
         </Modal>
-      )}
-    </>
   );
 }
 const setupFields = {
@@ -2128,14 +2145,23 @@ export function OperationsSetup({ catalog, version, refresh, notify }) {
           />
         </div>
       )}
-      {editor && (
+      {editor && <OpsCatalogEditor editor={editor} onClose={() => setEditor(null)}
+        onSaved={(message) => { refresh(); notify(message); }} />}
+    </>
+  );
+}
+function OpsCatalogEditor({ editor, onClose, onSaved }) {
+  const a = useActions();
+  const isProduct = editor.type === "refreshments";
+  return (
         <Modal
-          title={(editor.record ? "Edit " : "Add ") + label(editor.type)}
-          onClose={() => setEditor(null)}
+          title={isProduct ? (editor.record ? "Edit product" : "Add product") : (editor.record ? "Edit lab partner" : "Add lab partner")}
+          onClose={onClose}
         >
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (a.busy) return;
               const f = new FormData(e.currentTarget),
                 body = {};
               for (const [k, , kind] of setupFields[editor.type])
@@ -2148,20 +2174,30 @@ export function OperationsSetup({ catalog, version, refresh, notify }) {
                         ? Number(f.get(k))
                         : f.get(k) || "";
               const ok = await a.run(
-                () =>
-                  api(
+                async () => {
+                  const imageData = await readCatalogImage(f);
+                  if (imageData !== undefined) body.image_data = imageData;
+                  if (isProduct && (!editor.record || editor.record.image_url) && !imageData && !body.image_url)
+                    throw new Error("Add a product image before saving.");
+                  return api(
                     "/ops/catalog/" +
                       editor.type +
                       (editor.record ? "/" + editor.record.id : ""),
                     { method: editor.record ? "PUT" : "POST", body },
-                  ),
+                  );
+                },
                 "Catalog updated",
               );
-              if (ok) setEditor(null);
+              if (ok) {
+                onSaved(isProduct ? "Product saved" : "Lab partner saved");
+                onClose();
+              }
             }}
           >
             {setupFields[editor.type].map(([key, title, kind]) =>
-              kind === "checkbox" ? (
+              key === "image_url" ? (
+                <CatalogImageField key={key} initialUrl={editor.record?.image_url} busy={a.busy} required={isProduct && (!editor.record || Boolean(editor.record.image_url))} />
+              ) : kind === "checkbox" ? (
                 <label key={key} className="checkbox">
                   <input
                     type="checkbox"
@@ -2193,7 +2229,5 @@ export function OperationsSetup({ catalog, version, refresh, notify }) {
             <Button busy={a.busy}>Save</Button>
           </form>
         </Modal>
-      )}
-    </>
   );
 }

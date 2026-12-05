@@ -1,7 +1,9 @@
+import staffPages from "../staff-pages.json";
 import { PasswordInput } from "../Experience";
 import React, { useState } from "react";
 import { api, label, paise } from "../api";
 import { Modal, Button, Field, ErrorBox } from "./ui";
+import { CatalogImageField, readCatalogImage } from "./CatalogImageField";
 export const fields = {
   doctors: [
     ["name", "Full name"],
@@ -96,8 +98,13 @@ export function CatalogForm({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [itemKind, setItemKind] = useState(record?.kind || defaults.kind);
+  const needsImage = (type === "tests" || (type === "items" && itemKind === "medicine")) &&
+    (!record || Boolean(record.image_url));
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
+    setError("");
     const f = new FormData(e.currentTarget),
       v = {};
     for (const [key, , kind] of fields[type]) {
@@ -115,6 +122,10 @@ export function CatalogForm({
     }
     setBusy(true);
     try {
+      const imageData = await readCatalogImage(f);
+      if (imageData !== undefined) v.image_data = imageData;
+      if (needsImage && !imageData && !v.image_url)
+        throw new Error("Add an image before saving this catalog record.");
       await api("/admin/catalog/" + type + (record ? "/" + record.id : ""), {
         method: record ? "PUT" : "POST",
         body: v,
@@ -139,6 +150,8 @@ export function CatalogForm({
         <div className="form-grid">
           {fields[type].map(([key, caption, kind]) => {
             const value = record?.[key] ?? defaults[key] ?? "";
+            if (key === "image_url")
+              return <CatalogImageField key={key} initialUrl={value} busy={busy} required={needsImage} />;
             if (kind === "checkbox")
               return (
                 <label key={key} className="checkbox">
@@ -167,7 +180,8 @@ export function CatalogForm({
             if (Array.isArray(kind))
               return (
                 <Field key={key} label={caption}>
-                  <select name={key} defaultValue={value || kind[0]}>
+                  <select name={key} defaultValue={value || kind[0]}
+                    onChange={key === "kind" ? (event) => setItemKind(event.target.value) : undefined}>
                     {kind.map((o) => (
                       <option key={o} value={o}>
                         {label(o)}
@@ -222,11 +236,19 @@ export function CatalogForm({
 }
 export function UserForm({ record, onClose, onSaved }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [role, setRole] = useState(record?.role || "receptionist"),
+    [access, setAccess] = useState(record?.page_access || {});
+  const availablePages = Object.entries(staffPages).filter(([, page]) => page.roles.includes(role));
   async function submit(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
-      v = { role: f.get("role") };
+      v = {
+        role,
+        page_access: Object.fromEntries(availablePages
+          .filter(([key]) => access[key])
+          .map(([key]) => [key, access[key]])),
+      };
     if (record) {
       v.active = f.get("active") === "on";
       if (f.get("password")) v.password = f.get("password");
@@ -254,6 +276,7 @@ export function UserForm({ record, onClose, onSaved }) {
     <Modal
       title={record ? "Manage staff access" : "Add staff account"}
       onClose={onClose}
+      wide
     >
       <form onSubmit={submit}>
         {!record && (
@@ -263,7 +286,10 @@ export function UserForm({ record, onClose, onSaved }) {
           </div>
         )}
         <Field label="Role">
-          <select name="role" defaultValue={record?.role || "receptionist"}>
+          <select name="role" value={role} onChange={(event) => {
+            setRole(event.target.value);
+            setAccess(event.target.value === record?.role ? record?.page_access || {} : {});
+          }}>
             {[
               "owner",
               "receptionist",
@@ -307,6 +333,28 @@ export function UserForm({ record, onClose, onSaved }) {
           New accounts and password resets require a password change at the next
           sign-in. Link clinicians to a doctor profile to assign consultations.
         </p>
+        {availablePages.length > 0 && (
+          <fieldset className="staff-page-permissions">
+            <legend>Page permissions</legend>
+            <p className="muted">Choose access for this account within the selected role.</p>
+            <div className="staff-page-grid">
+              {availablePages.map(([key, page]) => (
+                <Field key={key} label={page.title}>
+                  <select aria-label={page.title + " access"} value={access[key] || ""}
+                    onChange={(event) => setAccess({ ...access, [key]: event.target.value })}>
+                    <option value="">Role default</option>
+                    <option value="hidden">Hidden</option>
+                    <option value="read">Read only</option>
+                    {page.writers.includes(role) && <>
+                      <option value="write">Write only</option>
+                      <option value="read_write">Read + write</option>
+                    </>}
+                  </select>
+                </Field>
+              ))}
+            </div>
+          </fieldset>
+        )}
         <ErrorBox error={error} />
         <div className="form-actions">
           <Button busy={busy}>Save account</Button>

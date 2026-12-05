@@ -214,7 +214,7 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
     </Modal>
   );
 }
-export function InvoiceDetail({ id, user, onClose, onSaved }) {
+export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
   const [version, setVersion] = useState(0),
     { data, error, loading } = useLoad("/invoices/" + id, version),
     [busy, setBusy] = useState(false),
@@ -342,7 +342,7 @@ export function InvoiceDetail({ id, user, onClose, onSaved }) {
               <Button variant="secondary" onClick={() => window.print()}>
                 Print invoice
               </Button>
-              {["owner", "accountant"].includes(user.role) &&
+              {canWrite && ["owner", "accountant"].includes(user.role) &&
                 Number(data.invoice.paid_paise) > 0 && (
                   <Button
                     variant="text"
@@ -357,7 +357,7 @@ export function InvoiceDetail({ id, user, onClose, onSaved }) {
                   </Button>
                 )}
             </div>
-            {(Number(data.invoice.balance_paise) > 0 || mode === "refund") && (
+            {canWrite && (Number(data.invoice.balance_paise) > 0 || mode === "refund") && (
               <form
                 onSubmit={submit}
                 className="payment-form"

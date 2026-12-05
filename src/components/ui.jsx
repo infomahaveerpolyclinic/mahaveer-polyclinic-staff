@@ -1,3 +1,4 @@
+import { usePageAccess } from "../PageAccess";
 import { PasswordInput } from "../Experience";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -21,11 +22,14 @@ export function Brand({ subtitle = "CARE TEAM" }) {
 }
 export function Button({
   busy,
+  write,
   children,
   variant = "",
   className = "",
   ...props
 }) {
+  const { canWrite } = usePageAccess();
+  if (write && !canWrite) return null;
   return (
     <button
       {...props}
@@ -116,16 +120,22 @@ export function Modal({ title, subtitle, children, onClose, wide = false }) {
     </dialog>
   );
 }
-export function SearchBox({ value, onChange, placeholder = "Search records" }) {
+export function SearchBox({ value, onChange, placeholder = "Search records", compact = false }) {
   return (
-    <div className="search-box">
-      <Search size={18} />
+    <div className={"search-box " + (compact ? "search-compact" : "")}>
+      <Search size={compact ? 17 : 18} aria-hidden="true" />
       <input
+        type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
       />
+      {compact && value && (
+        <button type="button" onClick={() => onChange("")} aria-label="Clear search">
+          <X size={15} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

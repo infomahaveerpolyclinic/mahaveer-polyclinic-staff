@@ -12,7 +12,7 @@ import {
   Loading,
   useLoad,
 } from "./ui";
-export function PatientForm({ patient, catalog, onClose, onSaved }) {
+export function PatientForm({ patient, catalog, onClose, onSaved, writeOnly = false }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function submit(e) {
@@ -44,8 +44,8 @@ export function PatientForm({ patient, catalog, onClose, onSaved }) {
     >
       <form onSubmit={submit}>
         <p className="muted">
-          Search existing records first. A shared family phone number can belong
-          to more than one patient.
+          {writeOnly ? "Verify the patient's details and consent before saving." :
+            "Search existing records first. A shared family phone number can belong to more than one patient."}
         </p>
         <div className="form-grid">
           <Field
@@ -194,7 +194,7 @@ export function PatientRecord({ id, user, onClose, onInvoice, onEdit }) {
         ]}
       />
       {["owner", "receptionist"].includes(user.role) && (
-        <Button variant="secondary" onClick={() => onEdit(p)}>
+        <Button write variant="secondary" onClick={() => onEdit(p)}>
           Edit details
         </Button>
       )}

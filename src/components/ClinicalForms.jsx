@@ -1,3 +1,4 @@
+import { usePageAccess } from "../PageAccess";
 import React, { useState, useEffect } from "react";
 import { api, today, paise, dateOnly, label } from "../api";
 import {
@@ -515,7 +516,8 @@ export function LabOrderForm({ encounter, catalog, onClose, onSaved }) {
 export function LabDetail({ order, user, onClose, onSaved }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const canEdit = ["lab", "lab_manager"].includes(user.role);
+  const { canWrite } = usePageAccess();
+  const canEdit = canWrite && ["lab", "lab_manager"].includes(user.role);
   async function change(status, results) {
     setBusy(true);
     try {
@@ -621,7 +623,7 @@ export function LabDetail({ order, user, onClose, onSaved }) {
             Begin processing
           </Button>
         )}
-        {user.role === "lab_manager" && order.status === "awaiting_review" && (
+        {canEdit && user.role === "lab_manager" && order.status === "awaiting_review" && (
           <Button busy={busy} onClick={() => change("released")}>
             Verify & release report
           </Button>

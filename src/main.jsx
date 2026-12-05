@@ -1,3 +1,5 @@
+import { PageAccess, canUsePage } from "./PageAccess";
+import { WriteOnlyPage } from "./WriteOnlyPage";
 import { Experience, PasswordInput } from "./Experience";
 import SidebarNav from "./SidebarNav";
 import {
@@ -402,6 +404,23 @@ function App() {
     };
   }, [user, version]);
   useEffect(() => {
+    if (!user || user.role === "owner") return;
+    let alive = true;
+    const loadAccess = () => api("/auth/me").then(({ user: current }) => {
+      if (!alive) return;
+      setUser((previous) => previous && JSON.stringify(previous.page_access) !== JSON.stringify(current.page_access)
+        ? current
+        : previous);
+    }).catch(() => {});
+    const timer = setInterval(loadAccess, 30_000);
+    window.addEventListener("focus", loadAccess);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", loadAccess);
+    };
+  }, [user?.id]);
+  useEffect(() => {
     const f = () => setPage(location.hash.slice(1) || "overview");
     addEventListener("hashchange", f);
     return () => removeEventListener("hashchange", f);
@@ -466,12 +485,17 @@ function App() {
   const allowed = routes.filter(
     (r) =>
       r[3].includes(user.role) &&
+      (canUsePage(user, r[0], "read") || canUsePage(user, r[0], "write")) &&
       (OWNER_PORTAL ||
         !["catalog", "users", "audit", "settings", "operations"].includes(
           r[0],
         )),
   );
-  const active = allowed.some((r) => r[0] === page) ? page : "overview";
+  const active = allowed.some((r) => r[0] === page) ? page : allowed[0]?.[0];
+  const canRead = canUsePage(user, active, "read");
+  const canWrite = canUsePage(user, active, "write");
+  const canReadBills = canUsePage(user, "billing", "read");
+  const canWriteBills = canUsePage(user, "billing", "write");
   const props = {
     user,
     catalog,
@@ -479,7 +503,11 @@ function App() {
     refresh,
     notify,
     navigate,
-    openInvoice: setInvoice,
+    canWrite,
+    openInvoice: (id) => {
+      if (canReadBills) setInvoice(id);
+      else notify("Billing access is required to open this invoice.", "error");
+    },
   };
   const components = {
     overview: Dashboard,
@@ -557,7 +585,7 @@ function App() {
             </span>
           </div>
           <div className="top-actions">
-            {allowed.some((r) => r[0] === "patients") && (
+            {canUsePage(user, "patients", "read") && (
               <button
                 className="find-patient"
                 onClick={() => navigate("patients")}
@@ -578,13 +606,11 @@ function App() {
             >
               <RefreshCw size={16} className={reloading ? "spin" : undefined} />
             </button>
-            <button
-              className="icon-btn"
-              aria-label="Open alerts"
-              onClick={() => navigate("alerts")}
-            >
-              <MessageSquare size={18} />
-            </button>
+            {canUsePage(user, "alerts", "read") && (
+              <button className="icon-btn" aria-label="Open alerts" onClick={() => navigate("alerts")}>
+                <MessageSquare size={18} />
+              </button>
+            )}
           </div>
         </header>
         <main className="workspace-main" id="workspace" tabIndex={-1}>
@@ -594,8 +620,15 @@ function App() {
               title="Set your own password to continue"
               text="Your account is using a temporary password."
             />
+          ) : !Current ? (
+            <Empty title="No workspaces assigned" text="Ask the owner to enable the pages you need." />
+          ) : !canRead ? (
+            <WriteOnlyPage key={active} page={active} title={allowed.find((route) => route[0] === active)[1]} {...props} />
           ) : (
-            <Current key={active} {...props} owner={OWNER_PORTAL} />
+            <PageAccess.Provider value={{ canWrite }}>
+              {!canWrite && <span className="access-label">Read only</span>}
+              <Current key={active} {...props} owner={OWNER_PORTAL} />
+            </PageAccess.Provider>
           )}
           <footer className="workspace-footer">
             <span>Mahaveer Poly Clinic</span>
@@ -615,10 +648,11 @@ function App() {
           </button>
         </div>
       )}
-      {invoice && (
+      {invoice && canReadBills && (
         <InvoiceDetail
           id={invoice}
           user={user}
+          canWrite={canWriteBills}
           onClose={() => setInvoice(null)}
           onSaved={(s) => {
             refresh();
