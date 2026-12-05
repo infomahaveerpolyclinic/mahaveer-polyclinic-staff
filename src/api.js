@@ -14,11 +14,15 @@ export async function api(path, { body, ...options } = {}) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const d = await res
-    .json()
-    .catch(() => ({ error: "Cannot reach the clinic server." }));
+  let d;
+  try {
+    d = await res.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    if (res.ok) throw new Error("The clinic server returned an invalid response.");
+  }
   if (!res.ok) {
-    const e = new Error(d.error || "Request failed.");
+    const e = new Error(d?.error || "Cannot reach the clinic server.");
     e.status = res.status;
     throw e;
   }

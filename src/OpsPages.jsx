@@ -93,6 +93,7 @@ function useActions(refresh, notify) {
       return r;
     } catch (e) {
       setErr(e.message);
+      notify?.(e.message, "error");
       return null;
     } finally {
       setBusy(false);
@@ -128,7 +129,7 @@ export function QueueDesk({
 }) {
   const [day, setDay] = useState(today()),
     [confirm, setConfirm] = useState(null);
-  const { data, error, loading } = useLoad("/queue?date=" + day, version);
+  const { data, error, loading, refreshing } = useLoad("/queue?date=" + day, version);
   const actions = useActions(refresh, notify);
   useEffect(() => {
     const t = setInterval(() => !document.hidden && refresh(), 15000);
@@ -140,15 +141,16 @@ export function QueueDesk({
       <PageHead
         title="Live token desk"
         description="One daily counter for online and reception registrations. Tokens are issued after full payment."
-        action={
-          <Button onClick={() => navigate("appointments")}>
+        action={["owner", "receptionist", "doctor", "physio"].includes(user.role) && (
+          <Button variant="secondary" onClick={() => navigate("appointments")}>
             Appointments <ArrowUpRight size={16} />
           </Button>
-        }
+        )}
       />
+      <section className="queue-console" aria-label="Token queue">
       <div className="stat-grid four">
         <Stat
-          title="Issued today"
+          title="Issued"
           value={rows.length}
           icon={Users}
           tone="featured"
@@ -178,7 +180,7 @@ export function QueueDesk({
             value={day}
             onChange={(e) => setDay(e.target.value)}
           />
-          <span className="muted">Refreshes every 15 seconds · IST</span>
+          <span className="queue-sync" role="status">{refreshing ? "Updating queue…" : "Auto-refresh · 15 sec · IST"}</span>
         </div>
         <ErrorBox error={error || actions.err} />
         {loading ? (
@@ -273,6 +275,7 @@ export function QueueDesk({
           />
         )}
       </div>
+      </section>
       {confirm && (
         <Confirm
           title={`${label(confirm.action)} token ${confirm.number}?`}
@@ -305,21 +308,33 @@ export function PaymentsReview({
 }) {
   const { data, error, loading } = useLoad("/payment-submissions", version);
   const [selected, setSelected] = useState(null),
-    [note, setNote] = useState("");
+    [note, setNote] = useState(""),
+    [filter, setFilter] = useState("all");
   const a = useActions(refresh, notify);
+  const submissions = data || [];
+  const awaitingReview = submissions.filter((submission) => submission.status === "pending");
   return (
     <>
       <PageHead
         title="Payment verification"
         description="Match each UPI reference and amount against the clinic bank account before approval."
       />
+      <div className="verification-desk">
+        <aside className="review-filter" aria-label="Payment review filter">
+          <strong>{awaitingReview.length}</strong>
+          <span>Awaiting verification</span>
+          <div className="tabs">
+            <button className={filter === "all" ? "active" : ""} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All submissions</button>
+            <button className={filter === "pending" ? "active" : ""} aria-pressed={filter === "pending"} onClick={() => setFilter("pending")}>Pending only</button>
+          </div>
+        </aside>
       <div className="panel">
         <ErrorBox error={error || a.err} />
         {loading ? (
           <Loading />
         ) : (
           <Table
-            rows={data || []}
+            rows={filter === "pending" ? awaitingReview : submissions}
             columns={[
               { title: "Patient", key: "patient_name" },
               {
@@ -376,6 +391,7 @@ export function PaymentsReview({
             ]}
           />
         )}
+      </div>
       </div>
       {selected && (
         <Modal
@@ -663,7 +679,7 @@ export function AlertsPage({ version, refresh, notify, user }) {
           className={tab === "definitions" ? "active" : ""}
           onClick={() => setTab("definitions")}
         >
-          Message catalog {user.role === "owner" ? "· 80 definitions" : ""}
+          Message catalog
         </button>
       </div>
       <ErrorBox error={error} />
@@ -697,8 +713,9 @@ export function AlertsPage({ version, refresh, notify, user }) {
                         method: "POST",
                       });
                       refresh();
+                      notify("Alert marked as read");
                     } catch (e) {
-                      notify(e.message);
+                      notify(e.message, "error");
                     }
                   }}
                 >
@@ -1240,7 +1257,7 @@ export function LabExchange({
     try {
       setEvents(await api("/lab-orders/" + o.id + "/sample-events"));
     } catch (e) {
-      notify(e.message);
+      notify(e.message, "error");
     }
   }
   return (

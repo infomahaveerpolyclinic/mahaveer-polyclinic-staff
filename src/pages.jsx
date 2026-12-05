@@ -60,7 +60,7 @@ import {
 export function Dashboard({ user, version, navigate, owner }) {
   const { data, error, loading } = useLoad("/dashboard", version);
   const { data: analytics } = useLoad(
-    owner ? "/admin/analytics" : "/dashboard",
+    owner ? "/admin/analytics" : null,
     version,
   );
   if (loading) return <Loading />;
@@ -72,7 +72,7 @@ export function Dashboard({ user, version, navigate, owner }) {
         eyebrow={owner ? "OWNER OVERVIEW" : "YOUR WORKSPACE"}
         title={
           owner
-            ? "A clear view of your clinic."
+            ? "Clinic overview"
             : `Hello, ${user.name.split(",")[0]}.`
         }
         description={new Date().toLocaleDateString("en-IN", {
@@ -236,7 +236,7 @@ export function Dashboard({ user, version, navigate, owner }) {
                         background: [
                           "#3a537c",
                           "#96a4d7",
-                          "#dfbd76",
+                          "#f5b69e",
                           "#637db4",
                         ][i],
                       }}
@@ -1574,43 +1574,33 @@ export function Requests({ version, refresh, notify }) {
         title="Patient enquiries"
         description="Website requests for lab tests, pharmacy, physiotherapy and callbacks."
       />
-      <section className="panel">
-        <ErrorBox error={error || err} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={data || []}
-            columns={[
-              { title: "Received", render: (r) => dateOnly(r.created_at) },
-              { title: "Patient", key: "name" },
-              {
-                title: "Phone",
-                render: (r) => <a href={"tel:" + r.phone}>{r.phone}</a>,
-              },
-              { title: "Service", render: (r) => label(r.service) },
-              { title: "Message", key: "message" },
-              { title: "Status", render: (r) => <Status value={r.status} /> },
-              {
-                title: "Update",
-                render: (r) => (
-                  <select
-                    aria-label={"Status for " + r.name}
-                    value={r.status}
-                    onChange={(e) => change(r, e.target.value)}
-                  >
-                    {["new", "contacted", "resolved"].map((s) => (
-                      <option key={s} value={s}>
-                        {label(s)}
-                      </option>
-                    ))}
-                  </select>
-                ),
-              },
-            ]}
-          />
-        )}
-      </section>
+      <ErrorBox error={error || err} />
+      {loading ? <Loading /> : (
+        <div className="enquiry-list">
+          {(data || []).map((request) => (
+            <article className="enquiry" key={request.id}>
+              <div className="enquiry-person">
+                <h3>{request.name}</h3>
+                <a href={"tel:" + request.phone}>{request.phone}</a>
+                <small>{dateOnly(request.created_at)}</small>
+              </div>
+              <div>
+                <strong>{label(request.service)}</strong>
+                <p>{request.message}</p>
+              </div>
+              <Field label={"Status for " + request.name}>
+                <select value={request.status} onChange={(event) => change(request, event.target.value)}>
+                  {["new", "contacted", "resolved"].map((status) => (
+                    <option key={status} value={status}>{label(status)}</option>
+                  ))}
+                </select>
+              </Field>
+            </article>
+          ))}
+          {!data?.length && !error && <Empty title="No enquiries" />}
+        </div>
+      )}
+
     </>
   );
 }
@@ -1630,7 +1620,7 @@ export function Reports({ user, version, notify }) {
       await download("/admin/export/" + type, "mahaveer-" + type + ".csv");
       notify("Export downloaded");
     } catch (e) {
-      notify(e.message);
+      notify(e.message, "error");
     }
   }
   return (
@@ -1902,39 +1892,23 @@ export function Audit({ version }) {
         title="Activity & audit trail"
         description="Latest 300 recorded sign-ins, patient views and clinic changes."
       />
-      <section className="panel">
-        <ErrorBox error={error} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={data || []}
-            columns={[
-              {
-                title: "When",
-                render: (r) => (
-                  <div>
-                    {dateOnly(r.created_at)}
-                    <small>{time(r.created_at)}</small>
-                  </div>
-                ),
-              },
-              {
-                title: "Team member",
-                render: (r) => (
-                  <div>
-                    {r.actor || "Website visitor"}
-                    <small>{label(r.role)}</small>
-                  </div>
-                ),
-              },
-              { title: "Action", render: (r) => label(r.action) },
-              { title: "Record type", render: (r) => label(r.entity_type) },
-              { title: "Record ID", key: "entity_id" },
-            ]}
-          />
-        )}
-      </section>
+      <ErrorBox error={error} />
+      {loading ? <Loading /> : (
+        <ol className="audit-timeline">
+          {(data || []).map((entry) => (
+            <li key={entry.id}>
+              <time dateTime={entry.created_at}>{dateOnly(entry.created_at)} · {time(entry.created_at)}</time>
+              <div>
+                <strong>{label(entry.action)}</strong>
+                <p>{entry.actor || "Website visitor"}{entry.role ? " · " + label(entry.role) : ""}</p>
+              </div>
+              <small>{label(entry.entity_type)}{entry.entity_id ? " #" + entry.entity_id : ""}</small>
+            </li>
+          ))}
+          {!data?.length && !error && <li><p>No activity is recorded yet.</p></li>}
+        </ol>
+      )}
+
     </>
   );
 }
@@ -1947,13 +1921,14 @@ export function Settings({ version, refresh, notify }) {
     setBusy(true);
     const f = new FormData(e.currentTarget),
       v = Object.fromEntries(f);
-    v.preview_mode = false;
+    v.preview_mode = data.preview_mode;
     try {
       await api("/admin/settings", { method: "PATCH", body: v });
       refresh();
       notify("Clinic details updated");
     } catch (e) {
       setErr(e.message);
+      notify(e.message, "error");
     } finally {
       setBusy(false);
     }
@@ -1968,8 +1943,8 @@ export function Settings({ version, refresh, notify }) {
         <ErrorBox error={error || err} />
         {loading ? (
           <Loading />
-        ) : (
-          <form onSubmit={submit} key={version}>
+        ) : data && (
+          <form onSubmit={submit} key={data.updated_at || version}>
             <div className="form-grid">
               <Field
                 label="Clinic name"
@@ -1995,7 +1970,7 @@ export function Settings({ version, refresh, notify }) {
               />
             </div>
             <Field label="Clinic address">
-              <textarea name="address" rows={3} defaultValue={data.address} />
+              <textarea name="address" aria-label="Clinic address" rows={3} defaultValue={data.address} />
             </Field>
             <Field
               label="Opening hours"

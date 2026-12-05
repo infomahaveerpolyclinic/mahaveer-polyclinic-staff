@@ -30,6 +30,7 @@ export function Button({
     <button
       {...props}
       disabled={busy || props.disabled}
+      aria-busy={busy || undefined}
       className={"btn " + variant + " " + className}
     >
       {busy && <LoaderCircle size={16} className="spin" />}
@@ -70,9 +71,7 @@ export function Empty({
 export function Loading() {
   return (
     <div className="loading" role="status">
-      <div className="skeleton" />
-      <div className="skeleton" />
-      <div className="skeleton" />
+      <LoaderCircle size={17} className="spin" aria-hidden="true" />
       <span>Loading clinic records...</span>
     </div>
   );
@@ -130,16 +129,15 @@ export function SearchBox({ value, onChange, placeholder = "Search records" }) {
     </div>
   );
 }
-export function PageHead({ eyebrow, title, description, action }) {
+export function PageHead({ title, description, action }) {
   return (
-    <div className="page-head">
+    <header className="page-head">
       <div>
-        <span className="eyebrow">{eyebrow || "CLINIC OPERATIONS"}</span>
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
       {action}
-    </div>
+    </header>
   );
 }
 export function Table({
@@ -173,28 +171,35 @@ export function Table({
   );
 }
 export function useLoad(path, version = 0) {
-  const [data, setData] = useState(null),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+  const [record, setRecord] = useState({ path, data: null, error: "", pending: true });
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError("");
-    api(path)
-      .then((d) => {
-        if (alive) setData(d);
+    if (!path) return;
+    const request = new AbortController();
+    setRecord((current) => ({
+      path, data: current.path === path ? current.data : null, error: "", pending: true,
+    }));
+    api(path, { signal: request.signal })
+      .then((data) => {
+        if (!request.signal.aborted) setRecord({ path, data, error: "", pending: false });
       })
-      .catch((e) => {
-        if (alive) setError(e.message);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
+      .catch((error) => {
+        if (!request.signal.aborted)
+          setRecord((current) => ({ ...current, error: error.message, pending: false }));
       });
-    return () => {
-      alive = false;
-    };
+    return () => request.abort();
   }, [path, version]);
-  return { data, error, loading, setData };
+  const setData = (value) => setRecord((current) => ({
+    ...current, data: typeof value === "function" ? value(current.data) : value,
+  }));
+  if (!path) return { data: null, error: "", loading: false, refreshing: false, setData };
+  if (record.path !== path) return { data: null, error: "", loading: true, refreshing: false, setData };
+  return {
+    data: record.data,
+    error: record.error,
+    loading: record.pending && record.data === null,
+    refreshing: record.pending && record.data !== null,
+    setData,
+  };
 }
 export function PatientPicker({ value, onChange, initialName = "" }) {
   const [q, setQ] = useState(initialName),

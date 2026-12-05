@@ -13,7 +13,7 @@ import {
   OperationsSetup,
 } from "./OpsPages";
 import "./connected.css";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -29,21 +29,18 @@ import {
   BookOpen,
   ShieldCheck,
   Settings,
-  LogOut,
   Search,
   Menu,
   X,
+  AlertCircle,
   ArrowUpRight,
   RefreshCw,
-  ChevronDown,
   ChevronRight,
   CheckCircle2,
   LockKeyhole,
   Plus,
-  Headphones,
   MessageSquare,
   ScrollText,
-  KeyRound,
 } from "lucide-react";
 import { api, setCSRF, label } from "./api";
 import { OWNER_PORTAL } from "./config";
@@ -321,11 +318,35 @@ function App() {
     [settings, setSettings] = useState(null),
     [dataError, setDataError] = useState(""),
     [mobile, setMobile] = useState(false),
-    [toast, setToast] = useState(""),
+    [toast, setToast] = useState(null),
+    [reloading, setReloading] = useState(false),
     [invoice, setInvoice] = useState(null),
     [password, setPassword] = useState(false);
   const refresh = () => setVersion((v) => v + 1);
-  const notify = (message) => setToast(message);
+  const notify = (message, kind = "success") => setToast({ message, kind });
+  const menuToggle = useRef(null);
+  const openNavigation = () => setMobile(true);
+  function closeNavigation() {
+    setMobile(false);
+    requestAnimationFrame(() => menuToggle.current?.focus());
+  }
+  useEffect(() => {
+    if (!mobile) return;
+    const lock = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeNavigation();
+    };
+    const desktop = matchMedia("(min-width: 901px)");
+    const onResize = () => { if (desktop.matches) closeNavigation(); };
+    document.addEventListener("keydown", onKeyDown);
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = lock;
+      document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onResize);
+    };
+  }, [mobile]);
   useEffect(() => {
     const before = () => {
       document
@@ -365,14 +386,17 @@ function App() {
         if (alive) {
           setCatalog(d);
           setDataError("");
+          if (reloading) notify("Clinic catalog refreshed");
         }
       })
       .catch((e) => {
         if (alive) {
           setDataError(e.message);
           if (e.status === 401) setUser(null);
+          else if (reloading) notify(e.message, "error");
         }
-      });
+      })
+      .finally(() => { if (alive) setReloading(false); });
     return () => {
       alive = false;
     };
@@ -384,7 +408,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 4500);
+    const t = setTimeout(() => setToast(null), 4500);
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
@@ -403,6 +427,7 @@ function App() {
     setPage(p);
     setMobile(false);
     window.scrollTo(0, 0);
+    if (mobile) requestAnimationFrame(() => document.getElementById("workspace")?.focus());
   };
   const login = (d) => {
     setCSRF(d.csrfToken);
@@ -416,7 +441,7 @@ function App() {
       setUser(null);
       setCatalog(emptyCatalog);
     } catch (e) {
-      notify(e.message);
+      notify(e.message, "error");
     }
   }
   if (checking)
@@ -457,11 +482,7 @@ function App() {
     openInvoice: setInvoice,
   };
   const components = {
-    // Daily overview is the operational dashboard. Clinic performance has
-    // its own Insights page; the two menu items must not render duplicates.
-    overview: ["doctor", "physio"].includes(user.role)
-      ? DoctorCRM
-      : Dashboard,
+    overview: Dashboard,
     queue: QueueDesk,
     crm: DoctorCRM,
     "payment-review": PaymentsReview,
@@ -503,7 +524,7 @@ function App() {
         Skip navigation
       </a>
       {mobile && (
-        <div className="sidebar-backdrop" onClick={() => setMobile(false)} />
+        <div className="sidebar-backdrop" onClick={closeNavigation} />
       )}
       <SidebarNav
         allowed={allowed}
@@ -511,17 +532,20 @@ function App() {
         user={user}
         isOwner={OWNER_PORTAL}
         mobile={mobile}
-        onClose={() => setMobile(false)}
+        onClose={closeNavigation}
         navigate={navigate}
         onPassword={() => setPassword(true)}
         onLogout={logout}
       />
-      <div className="workspace">
+      <div className="workspace" inert={mobile}>
         <header className="topbar">
           <div>
             <button
               className="icon-btn mobile-toggle"
-              onClick={() => setMobile(true)}
+              onClick={openNavigation}
+              ref={menuToggle}
+              aria-expanded={mobile}
+              aria-controls="clinic-navigation"
               aria-label="Open navigation"
             >
               <Menu />
@@ -545,12 +569,14 @@ function App() {
             <button
               className="icon-btn refresh-button"
               aria-label="Refresh clinic records"
+              disabled={reloading || user.must_change_password}
+              aria-busy={reloading}
               onClick={() => {
+                setReloading(true);
                 refresh();
-                notify("Clinic records refreshed");
               }}
             >
-              <RefreshCw size={18} />
+              <RefreshCw size={16} className={reloading ? "spin" : undefined} />
             </button>
             <button
               className="icon-btn"
@@ -559,18 +585,6 @@ function App() {
             >
               <MessageSquare size={18} />
             </button>
-            <span className="top-divider" />
-            <span className="avatar user-avatar">{user.name[0]}</span>
-            <div className="user-info">
-              <strong>{user.name.split(",")[0]}</strong>
-              <small>
-                {label(user.role)}
-                {user.last_login_at
-                  ? " · Last sign-in " +
-                    new Date(user.last_login_at).toLocaleDateString("en-IN")
-                  : ""}
-              </small>
-            </div>
           </div>
         </header>
         <main className="workspace-main" id="workspace" tabIndex={-1}>
@@ -581,7 +595,7 @@ function App() {
               text="Your account is using a temporary password."
             />
           ) : (
-            <Current {...props} owner={OWNER_PORTAL} />
+            <Current key={active} {...props} owner={OWNER_PORTAL} />
           )}
           <footer className="workspace-footer">
             <span>Mahaveer Poly Clinic</span>
@@ -590,11 +604,11 @@ function App() {
         </main>
       </div>
       {toast && (
-        <div className="toast" role="status">
-          <CheckCircle2 size={19} />
-          {toast}
+        <div className={"toast toast-" + toast.kind} role={toast.kind === "error" ? "alert" : "status"}>
+          {toast.kind === "error" ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+          {toast.message}
           <button
-            onClick={() => setToast("")}
+            onClick={() => setToast(null)}
             aria-label="Dismiss notification"
           >
             <X size={15} />
