@@ -1,5 +1,5 @@
 {
-  "name": "mahaveer-staff-website",
+  "name": "mahaveer-patient-website",
   "version": "2.0.0",
   "private": true,
   "type": "module",
@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/headers.mjs && vite build",
-    "preview": "vite preview --host 0.0.0.0 --port 5174 --strictPort"
+    "preview": "vite preview --host 0.0.0.0 --port 5173 --strictPort"
   },
   "dependencies": {
     "lucide-react": "1.56.0",
+    "qrcode": "1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

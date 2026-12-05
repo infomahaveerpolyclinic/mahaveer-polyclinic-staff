@@ -1,681 +1,792 @@
-import { Experience, PasswordInput } from "./Experience";
-import {
-  QueueDesk,
-  PaymentsReview,
-  DoctorCRM,
-  AlertsPage,
-  Purchases,
-  PharmacyOrders,
-  LabExchange,
-  Refreshments,
-  Insights,
-  OperationsSetup,
-} from "./OpsPages";
-import "./connected.css";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  LayoutDashboard,
-  Users,
-  CalendarDays,
-  Stethoscope,
-  FlaskConical,
-  Pill,
-  Package,
-  Receipt,
-  Activity,
-  BarChart3,
-  BookOpen,
-  ShieldCheck,
-  Settings,
-  LogOut,
-  Search,
+  Sun,
+  Moon,
   Menu,
   X,
+  Search,
+  ArrowUp,
   ArrowUpRight,
-  RefreshCw,
-  ChevronDown,
-  ChevronRight,
-  CheckCircle2,
-  LockKeyhole,
-  Plus,
-  Headphones,
-  MessageSquare,
-  ScrollText,
-  KeyRound,
+  ShoppingBag,
+  UserRound,
+  Phone,
+  Mail,
+  MapPin,
+  Heart,
+  Activity,
+  Stethoscope,
 } from "lucide-react";
-import { api, setCSRF, label } from "./api";
-import { OWNER_PORTAL } from "./config";
-import {
-  Brand,
-  Button,
-  Field,
-  ErrorBox,
-  Loading,
-  Empty,
-} from "./components/ui";
-import { PasswordForm } from "./components/AdminForms";
-import { InvoiceDetail } from "./components/FinanceForms";
-import {
-  Dashboard,
-  Patients,
-  Appointments,
-  Doctors,
-  Labs,
-  Pharmacy,
-  Billing,
-  Inventory,
-  Rehab,
-  Requests,
-  Reports,
-  Catalogs,
-  StaffAccess,
-  Audit,
-  Settings as ClinicSettings,
-} from "./pages";
+import { api, setCSRF } from "./api";
+import { Home, DoctorCards, TestCards, MedicineCards } from "./Home";
+import { Auth, Booking, LabBooking, PatientArea } from "./Portal";
+import { Button, Field, Modal, ErrorBox, Empty, PageTitle, go } from "./UI";
 import "./style.css";
-const routes = [
-  [
-    "queue",
-    "Live token desk",
-    CalendarDays,
-    ["owner", "receptionist", "doctor", "physio", "lab", "lab_manager"],
-  ],
-  ["crm", "My practice & schedule", Activity, ["doctor", "physio"]],
-  [
-    "payment-review",
-    "Verify online payments",
-    Receipt,
-    ["owner", "receptionist", "accountant", "lab", "lab_manager", "pharmacy"],
-  ],
-  ["orders", "Pharmacy orders", Pill, ["owner", "pharmacy"]],
-  [
-    "purchases",
-    "Purchase bills & dues",
-    Package,
-    ["owner", "pharmacy", "inventory", "accountant"],
-  ],
-  [
-    "lab-exchange",
-    "Lab exchange",
-    FlaskConical,
-    ["owner", "lab", "lab_manager"],
-  ],
-  ["refreshments", "Refreshment counter", Plus, ["owner", "receptionist"]],
-  ["insights", "Clinic performance", BarChart3, ["owner", "accountant"]],
-  [
-    "alerts",
-    "Alerts",
-    MessageSquare,
-    [
-      "owner",
-      "receptionist",
-      "doctor",
-      "physio",
-      "lab",
-      "lab_manager",
-      "pharmacy",
-      "inventory",
-      "accountant",
-    ],
-  ],
-  ["operations", "Operations setup", Settings, ["owner"]],
-  [
-    "overview",
-    "Overview",
-    LayoutDashboard,
-    [
-      "owner",
-      "receptionist",
-      "doctor",
-      "physio",
-      "lab",
-      "lab_manager",
-      "pharmacy",
-      "inventory",
-      "accountant",
-    ],
-  ],
-  [
-    "appointments",
-    "Appointments",
-    CalendarDays,
-    ["owner", "receptionist", "doctor", "physio", "accountant"],
-  ],
-  [
-    "patients",
-    "Patients",
-    Users,
-    [
-      "owner",
-      "receptionist",
-      "doctor",
-      "physio",
-      "lab",
-      "lab_manager",
-      "pharmacy",
-      "accountant",
-    ],
-  ],
-  [
-    "doctors",
-    "Doctors & schedules",
-    Stethoscope,
-    ["owner", "receptionist", "doctor", "physio"],
-  ],
-  [
-    "lab",
-    "Laboratory",
-    FlaskConical,
-    ["owner", "receptionist", "doctor", "physio", "lab", "lab_manager"],
-  ],
-  ["pharmacy", "Pharmacy", Pill, ["owner", "doctor", "pharmacy"]],
-  [
-    "rehab",
-    "Physiotherapy",
-    Activity,
-    ["owner", "receptionist", "doctor", "physio"],
-  ],
-  ["inventory", "Inventory", Package, ["owner", "pharmacy", "inventory"]],
-  [
-    "billing",
-    "Billing & payments",
-    Receipt,
-    ["owner", "receptionist", "lab", "lab_manager", "pharmacy", "accountant"],
-  ],
-  ["requests", "Patient enquiries", MessageSquare, ["owner", "receptionist"]],
-  ["reports", "Reports & referrals", BarChart3, ["owner", "accountant"]],
-  ["catalog", "Clinic catalog", BookOpen, ["owner"]],
-  ["users", "Staff & permissions", ShieldCheck, ["owner"]],
-  ["audit", "Activity log", ScrollText, ["owner"]],
-  ["settings", "Clinic settings", Settings, ["owner"]],
-];
-const emptyCatalog = {
-  doctors: [],
-  departments: [],
-  tests: [],
-  referrers: [],
-  suppliers: [],
-  items: [],
-  programs: [],
-};
-function Login({ onLogin }) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [email, setEmail] = useState(""),
-    [password, setPassword] = useState("");
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const d = await api("/auth/login", {
-        method: "POST",
-        body: { email, password },
-      });
-      if (OWNER_PORTAL && d.user.role !== "owner") {
-        setCSRF(d.csrfToken);
-        await api("/auth/logout", { method: "POST" });
-        throw new Error(
-          "This portal is for the clinic owner. Use the care-team website for your staff account.",
-        );
-      }
-      onLogin(d);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+import "./connected.css";
+function Logo() {
   return (
-    <div className={"login-page " + (OWNER_PORTAL ? "owner-login" : "")}>
-      <section className="login-story">
-        <Brand subtitle={OWNER_PORTAL ? "OWNER CONSOLE" : "CARE TEAM"} />
-        <div>
-          <span className="eyebrow">MAHAVEER POLY CLINIC</span>
-          <h1>
-            {OWNER_PORTAL ? (
-              <>
-                Every detail.
-                <br />
-                One clear <em>view.</em>
-              </>
-            ) : (
-              <>
-                Connected care.
-                <br />
-                Starts with <em>you.</em>
-              </>
-            )}
-          </h1>
-          <p>
-            {OWNER_PORTAL
-              ? "Patients, people and performance. A complete view of the clinic you are building."
-              : "One patient history. One team. A calmer way to keep every step of care connected."}
-          </p>
-          <div className="login-feature-grid">
-            {[Users, FlaskConical, Pill, Activity].map((I, i) => (
-              <div key={i}>
-                <I size={24} />
-                <span>
-                  {["Patients", "Diagnostics", "Pharmacy", "Recovery"][i]}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <span className="login-footer">
-          DOCTORS · DIAGNOSTICS · PHARMACY · PHYSIOTHERAPY
-        </span>
-      </section>
-      <section className="login-form-section">
-        <div className="login-form">
-          <span className="login-lock">
-            <LockKeyhole size={27} />
-          </span>
-          <span className="eyebrow">
-            {OWNER_PORTAL ? "OWNER SIGN-IN" : "STAFF SIGN-IN"}
-          </span>
-          <h2>Welcome back.</h2>
-          <p>Sign in with your clinic account to continue.</p>
-          <form onSubmit={submit}>
-            <Field
-              label="Email address"
-              name="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Field
-              label="Password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            <ErrorBox error={error} />
-            <Button busy={busy} className="full">
-              Sign in <ArrowUpRight size={17} />
-            </Button>
-          </form>
-          <p className="login-help">
-            Need access or a password reset? Contact your clinic owner.
-          </p>
-        </div>
-      </section>
-    </div>
+    <a
+      className="logo vector-logo"
+      href="#home"
+      aria-label="Mahaveer Polyclinic home"
+    >
+      <img
+        src="/logo.svg"
+        alt="Mahaveer Polyclinic — Complete Care. Trusted Diagnosis. Lifelong Wellness."
+        width="1080"
+        height="197"
+      />
+    </a>
   );
 }
+const accountPages = [
+  "profile",
+  "appointments",
+  "reports",
+  "bills",
+  "orders",
+  "cart",
+  "wishlist",
+  "prescriptions",
+  "my-care",
+  "notifications",
+];
 function App() {
-  const [user, setUser] = useState(null),
+  const [page, setPage] = useState(location.hash.slice(1) || "home"),
+    [data, setData] = useState(null),
+    [medicines, setMedicines] = useState([]),
+    [user, setUser] = useState(null),
     [checking, setChecking] = useState(true),
-    [page, setPage] = useState(location.hash.slice(1) || "overview"),
-    [version, setVersion] = useState(0),
-    [catalog, setCatalog] = useState(emptyCatalog),
-    [settings, setSettings] = useState(null),
-    [dataError, setDataError] = useState(""),
-    [mobile, setMobile] = useState(false),
+    [error, setError] = useState(""),
+    [menu, setMenu] = useState(false),
+    [search, setSearch] = useState(""),
+    [auth, setAuth] = useState(false),
+    [pending, setPending] = useState(null),
+    [booking, setBooking] = useState(null),
+    [lab, setLab] = useState(null),
+    [request, setRequest] = useState(null),
+    [privacy, setPrivacy] = useState(false),
     [toast, setToast] = useState(""),
-    [invoice, setInvoice] = useState(null),
-    [password, setPassword] = useState(false);
-  const refresh = () => setVersion((v) => v + 1);
-  const notify = (message) => setToast(message);
+    [theme, setTheme] = useState(localStorage.getItem("mpc_theme") || "light"),
+    [cookie, setCookie] = useState(localStorage.getItem("mpc_cookies") || ""),
+    [progress, setProgress] = useState(0),
+    [refreshKey, setRefreshKey] = useState(0);
+  const notify = (s) => setToast(s);
+  const settings = data?.settings || {};
+  async function load() {
+    try {
+      const [d, m] = await Promise.all([
+        api("/public/catalog"),
+        api("/public/medicines"),
+      ]);
+      setData(d);
+      setMedicines(m);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  async function loadUser() {
+    try {
+      const r = await api("/patient/me");
+      setCSRF(r.csrfToken);
+      setUser(r);
+      return r;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
+      setChecking(false);
+    }
+  }
   useEffect(() => {
-    const before = () => {
-      document
-        .querySelectorAll("dialog.print-target")
-        .forEach((d) => d.classList.remove("print-target"));
-      const ds = document.querySelectorAll("dialog[open]");
-      ds[ds.length - 1]?.classList.add("print-target");
-    };
-    const after = () =>
-      document
-        .querySelectorAll("dialog.print-target")
-        .forEach((d) => d.classList.remove("print-target"));
-    addEventListener("beforeprint", before);
-    addEventListener("afterprint", after);
-    return () => {
-      removeEventListener("beforeprint", before);
-      removeEventListener("afterprint", after);
-    };
+    load();
+    loadUser();
+    const t = setInterval(() => {
+      if (!document.hidden) load();
+    }, 60000);
+    return () => clearInterval(t);
   }, []);
+
   useEffect(() => {
-    api("/auth/me")
-      .then((d) => {
-        setCSRF(d.csrfToken);
-        setUser(d.user);
-      })
-      .catch(() => {})
-      .finally(() => setChecking(false));
-    api("/public/catalog")
-      .then((d) => setSettings(d.settings))
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
-    if (!user || user.must_change_password) return;
-    let alive = true;
-    api("/catalog")
-      .then((d) => {
-        if (alive) {
-          setCatalog(d);
-          setDataError("");
-        }
-      })
-      .catch((e) => {
-        if (alive) {
-          setDataError(e.message);
-          if (e.status === 401) setUser(null);
-        }
-      });
+    document.documentElement.dataset.page = page;
+    if (["pharmacy", "contact", "lab-tests", "doctors", "physio", "search"].includes(page)) load();
     return () => {
-      alive = false;
+      if (document.documentElement.dataset.page === page) delete document.documentElement.dataset.page;
     };
-  }, [user, version]);
+  }, [page]);
   useEffect(() => {
-    const f = () => setPage(location.hash.slice(1) || "overview");
+    const f = () => {
+      setPage(location.hash.slice(1) || "home");
+      setMenu(false);
+      setSearch("");
+    };
     addEventListener("hashchange", f);
     return () => removeEventListener("hashchange", f);
   }, []);
   useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("mpc_theme", theme);
+  }, [theme]);
+  useEffect(() => {
+    const f = () =>
+      setProgress(
+        (scrollY /
+          Math.max(1, document.documentElement.scrollHeight - innerHeight)) *
+          100,
+      );
+    addEventListener("scroll", f, { passive: true });
+    f();
+    return () => removeEventListener("scroll", f);
+  }, [page]);
+  useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 4500);
+    const t = setTimeout(() => setToast(""), 6500);
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    const t = setInterval(() => {
-      if (
-        !document.hidden &&
-        !document.querySelector("dialog[open]") &&
-        ["overview", "appointments", "lab", "pharmacy"].includes(page)
-      )
-        refresh();
-    }, 45000);
-    return () => clearInterval(t);
-  }, [page]);
-  const navigate = (p) => {
-    location.hash = p;
-    setPage(p);
-    setMobile(false);
-    window.scrollTo(0, 0);
-  };
-  const login = (d) => {
-    setCSRF(d.csrfToken);
-    setUser(d.user);
-    navigate("overview");
-  };
-  async function logout() {
+    if (cookie === "all") {
+      const p = new URLSearchParams(location.search),
+        u = {};
+      for (const k of [
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+      ])
+        if (p.has(k)) u[k] = p.get(k).slice(0, 120);
+      if (Object.keys(u).length)
+        sessionStorage.setItem("mpc_utm", JSON.stringify(u));
+    }
+  }, [cookie]);
+  function requireAuth(fn) {
+    if (user) fn();
+    else {
+      setPending(() => fn);
+      setAuth(true);
+    }
+  }
+  const book = (id) => requireAuth(() => setBooking(id || 0));
+  const chooseLab = (id) => requireAuth(() => setLab(id || 0));
+  async function add(id) {
+    requireAuth(async () => {
+      try {
+        const cart = await api("/patient/cart");
+        const old = cart.find((i) => Number(i.id) === Number(id));
+        await api("/patient/cart/" + id, {
+          method: "PUT",
+          body: { quantity: Math.min(100, (old?.quantity || 0) + 1) },
+        });
+        setRefreshKey((v) => v + 1);
+        notify("Added to your cart.");
+      } catch (e) {
+        notify(e.message);
+      }
+    });
+  }
+  async function save(id) {
+    requireAuth(async () => {
+      try {
+        await api("/patient/wishlist/" + id, {
+          method: "PUT",
+          body: { saved: true },
+        });
+        setRefreshKey((v) => v + 1);
+        notify("Saved to your wishlist.");
+      } catch (e) {
+        notify(e.message);
+      }
+    });
+  }
+  async function signOut() {
     try {
-      await api("/auth/logout", { method: "POST" });
+      await api("/patient/logout", { method: "POST" });
       setCSRF("");
       setUser(null);
-      setCatalog(emptyCatalog);
+      // Remove any authenticated QA-only catalogue rows from guest UI.
+      await load();
+      go("home");
     } catch (e) {
       notify(e.message);
     }
   }
-  if (checking)
-    return (
-      <div className="app-boot">
-        <Brand />
-        <Loading />
-      </div>
+  const ask = (service, initial = "") => setRequest({ service, initial });
+  const filtered = (list, keys) =>
+    list.filter((i) =>
+      keys.some((k) =>
+        String(i[k] || "")
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+      ),
     );
-  if (!user) return <Login onLogin={login} />;
-  if (OWNER_PORTAL && user.role !== "owner")
-    return (
-      <div className="access-denied">
-        <Brand subtitle="OWNER CONSOLE" />
-        <Empty
-          title="Owner access is required"
-          text="Your current account belongs to the care team. Sign out to use an owner account."
-          action={<Button onClick={logout}>Sign out</Button>}
-        />
-      </div>
-    );
-  const allowed = routes.filter(
-    (r) =>
-      r[3].includes(user.role) &&
-      (OWNER_PORTAL ||
-        !["catalog", "users", "audit", "settings", "operations"].includes(
-          r[0],
-        )),
-  );
-  const active = allowed.some((r) => r[0] === page) ? page : "overview";
-  const props = {
-    user,
-    catalog,
-    version,
-    refresh,
-    notify,
-    navigate,
-    openInvoice: setInvoice,
-  };
-  const components = {
-    // Daily overview is the operational dashboard. Clinic performance has
-    // its own Insights page; the two menu items must not render duplicates.
-    overview: ["doctor", "physio"].includes(user.role)
-      ? DoctorCRM
-      : Dashboard,
-    queue: QueueDesk,
-    crm: DoctorCRM,
-    "payment-review": PaymentsReview,
-    orders: PharmacyOrders,
-    purchases: Purchases,
-    "lab-exchange": LabExchange,
-    refreshments: Refreshments,
-    insights: Insights,
-    alerts: AlertsPage,
-    operations: OperationsSetup,
-    patients: Patients,
-    appointments: Appointments,
-    doctors: Doctors,
-    lab: Labs,
-    pharmacy: Pharmacy,
-    billing: Billing,
-    inventory: Inventory,
-    rehab: Rehab,
-    requests: Requests,
-    reports: Reports,
-    catalog: Catalogs,
-    users: StaffAccess,
-    audit: Audit,
-    settings: ClinicSettings,
-  };
-  const Current = components[active];
+  const doctors = data?.doctors || [],
+    tests = data?.tests || [];
   return (
-    <div
-      className={"app-shell " + (OWNER_PORTAL ? "owner-shell" : "staff-shell") + " page-" + active + " role-" + user.role}
-    >
-      <a
-        href="#workspace"
-        className="skip-link"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById("workspace").focus();
-        }}
-      >
-        Skip navigation
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
       </a>
-      {mobile && (
-        <div className="sidebar-backdrop" onClick={() => setMobile(false)} />
-      )}
-      <aside className={"sidebar " + (mobile ? "open" : "")}>
-        <div className="sidebar-brand">
-          <Brand subtitle={OWNER_PORTAL ? "OWNER CONSOLE" : "CARE TEAM"} />
-          <button
-            className="icon-btn mobile-close"
-            onClick={() => setMobile(false)}
-            aria-label="Close navigation"
-          >
-            <X />
-          </button>
-        </div>
-        <div className="clinic-switch">
-          <span className="clinic-symbol">
-            <Plus size={19} />
-          </span>
-          <div>
-            <strong>Mahaveer Poly Clinic</strong>
-            <small>{OWNER_PORTAL ? "Owner workspace" : label(user.role)}</small>
-          </div>
-          <ChevronDown size={15} />
-        </div>
-        <span className="nav-section-label">
-          {OWNER_PORTAL ? "YOUR CLINIC" : "WORKSPACE"}
-        </span>
-        <nav>
-          {allowed.map(([key, name, Icon], i) => (
-            <React.Fragment key={key}>
-              {key === "reports" && (
-                <span className="nav-section-label secondary-label">
-                  MANAGEMENT
-                </span>
-              )}
-              <button
-                className={active === key ? "active" : ""}
-                onClick={() => navigate(key)}
+      <div className="scroll-progress" style={{ width: progress + "%" }} />
+      <header className="nav-shell">
+        <nav className="nav">
+          <Logo />
+          <div className={"nav-links " + (menu ? "open" : "")}>
+            {[
+              ["home", "Home"],
+              ["lab-tests", "Lab tests"],
+              ["pharmacy", "Pharmacy"],
+              ["doctors", "Doctors"],
+              ["about", "About us"],
+              ["contact", "Contact us"],
+            ].map(([key, t]) => (
+              <a
+                key={key}
+                href={"#" + key}
+                aria-current={page === key ? "page" : undefined}
               >
-                <Icon size={18} />
-                <span>{name}</span>
-                {active === key && <span className="nav-active-dot" />}
-              </button>
-            </React.Fragment>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <ShieldCheck size={19} />
-            <span>
-              Connected records.
-              <br />
-              Thoughtful care.
-            </span>
+                {t}
+              </a>
+            ))}
           </div>
-          <button onClick={() => setPassword(true)}>
-            <KeyRound size={17} /> Change password
-          </button>
-          <button onClick={logout}>
-            <LogOut size={17} /> Sign out
-          </button>
-        </div>
-      </aside>
-      <div className="workspace">
-        <header className="topbar">
-          <div>
+          <div className="nav-actions">
             <button
-              className="icon-btn mobile-toggle"
-              onClick={() => setMobile(true)}
-              aria-label="Open navigation"
+              className="icon-btn"
+              aria-label="Search site"
+              onClick={() => go("search")}
             >
-              <Menu />
-            </button>
-            <span className="breadcrumb">
-              {OWNER_PORTAL ? "Clinic management" : "Care team"}{" "}
-              <ChevronRight size={13} />{" "}
-              <strong>{allowed.find((r) => r[0] === active)?.[1]}</strong>
-            </span>
-          </div>
-          <div className="top-actions">
-            {allowed.some((r) => r[0] === "patients") && (
-              <button
-                className="find-patient"
-                onClick={() => navigate("patients")}
-              >
-                <Search size={17} />
-                <span>Find a patient</span>
-              </button>
-            )}
-            <button
-              className="icon-btn refresh-button"
-              aria-label="Refresh clinic records"
-              onClick={() => {
-                refresh();
-                notify("Clinic records refreshed");
-              }}
-            >
-              <RefreshCw size={18} />
+              <Search size={19} />
             </button>
             <button
               className="icon-btn"
-              aria-label="Open alerts"
-              onClick={() => navigate("alerts")}
+              aria-label="Your cart"
+              onClick={() => go("cart")}
             >
-              <MessageSquare size={18} />
+              <ShoppingBag size={19} />
             </button>
-            <span className="top-divider" />
-            <span className="avatar user-avatar">{user.name[0]}</span>
-            <div className="user-info">
-              <strong>{user.name.split(",")[0]}</strong>
-              <small>
-                {label(user.role)}
-                {user.last_login_at
-                  ? " · Last sign-in " +
-                    new Date(user.last_login_at).toLocaleDateString("en-IN")
-                  : ""}
-              </small>
+            <button
+              className="icon-btn"
+              aria-label="Patient account"
+              onClick={() => go("profile")}
+            >
+              <UserRound size={19} />
+            </button>
+            <button
+              className="icon-btn"
+              aria-label={
+                theme === "light"
+                  ? "Switch to dark mode"
+                  : "Switch to light mode"
+              }
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+              {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+            </button>
+            <button
+              className="icon-btn mobile-menu"
+              aria-label="Toggle menu"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </nav>
+      </header>
+      <main id="main" tabIndex={-1} className={"page-" + page}>
+        <div className="content">
+          <ErrorBox error={error} />
+          {error && (
+            <Button variant="outline small" onClick={load}>
+              Reconnect
+            </Button>
+          )}
+        </div>
+        {!data && !error && (
+          <div className="loading-line" role="status">
+            Connecting to your clinic…
+          </div>
+        )}
+        {page === "home" && (
+          <Home
+            data={data}
+            medicines={medicines}
+            book={book}
+            lab={chooseLab}
+            add={add}
+            save={save}
+            ask={ask}
+          />
+        )}
+        {["doctors", "lab-tests", "pharmacy", "physio", "search"].includes(
+          page,
+        ) && (
+          <div className="content listing-page">
+            <PageTitle
+              tag={
+                page === "physio"
+                  ? "MOVEMENT. STRENGTH. EVERYDAY LIFE."
+                  : "FIND YOUR CARE"
+              }
+              title={
+                {
+                  doctors: "Meet your care team.",
+                  "lab-tests": "A clearer picture of your health.",
+                  pharmacy: "Your everyday pharmacy.",
+                  physio: "Move toward a better everyday.",
+                  search: "What can we help you find?",
+                }[page]
+              }
+            >
+              {page === "physio"
+                ? "Assessment, a personal plan and progress you can follow. Book an available physiotherapist below."
+                : "Browse current services, prices and availability from the clinic."}
+            </PageTitle>
+            <div className="search-field">
+              <Search size={19} />
+              <input
+                aria-label="Search doctors, tests or medicines"
+                placeholder="Search doctors, tests, medicines…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {page === "physio" && (
+              <div className="physio-intro">
+                <img
+                  src="/images/knee-joint.png"
+                  alt="Decorative joint illustration"
+                />
+                <div>
+                  <span className="eyebrow">START WITH AN ASSESSMENT</span>
+                  <h2>
+                    Care for how
+                    <br />
+                    you <em>want to move.</em>
+                  </h2>
+                  <p>
+                    Discuss movement, mobility and recovery goals with your
+                    physiotherapist. Available programs and appointments are
+                    listed by the clinic.
+                  </p>
+                  <div className="condition-tags">
+                    {[
+                      "Joint & muscle discomfort",
+                      "Sports recovery",
+                      "Post-operative rehabilitation",
+                      "Posture & mobility",
+                    ].map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
+                  </div>
+                  <p className="fine">
+                    The clinician will assess which services are appropriate and
+                    available for you.
+                  </p>
+                </div>
+              </div>
+            )}
+            {["doctors", "physio", "search"].includes(page) && (
+              <>
+                <h2 className="listing-title">
+                  {page === "physio" ? "Physiotherapists" : "Doctors"}
+                </h2>
+                <DoctorCards
+                  doctors={filtered(
+                    page === "physio"
+                      ? doctors.filter((d) =>
+                          /physio/i.test(d.specialization + " " + d.department),
+                        )
+                      : doctors,
+                    ["name", "specialization", "qualification"],
+                  )}
+                  book={book}
+                />
+              </>
+            )}
+            {["lab-tests", "search"].includes(page) && (
+              <>
+                <h2 className="listing-title">Laboratory tests</h2>
+                <TestCards
+                  tests={filtered(tests, ["name", "category", "code"])}
+                  select={chooseLab}
+                />
+              </>
+            )}
+            {["pharmacy", "search"].includes(page) && (
+              <>
+                <h2 className="listing-title">Medicines</h2>
+                <MedicineCards
+                  medicines={filtered(medicines, [
+                    "name",
+                    "generic_name",
+                    "description",
+                  ])}
+                  add={add}
+                  save={save}
+                />
+              </>
+            )}
+          </div>
+        )}
+        {page === "about" && (
+          <div className="content info-page">
+            <PageTitle title="Care that comes together.">
+              Mahaveer Polyclinic
+            </PageTitle>
+            <div className="about-grid">
+              <img
+                src="/images/stethoscope.png"
+                alt="Medical care illustration"
+              />
+              <div>
+                <span className="eyebrow">
+                  COMPLETE CARE. TRUSTED DIAGNOSIS. LIFELONG WELLNESS.
+                </span>
+                <h2>
+                  A familiar place
+                  <br />
+                  for your <em>everyday care.</em>
+                </h2>
+                <p>
+                  {settings.about_text ||
+                    "Mahaveer Polyclinic brings consultations, laboratory services, pharmacy and physiotherapy together in one connected care experience. Browse the services available today, arrange your visit, and keep your records close at hand."}
+                </p>
+                <p>
+                  Our patient portal connects your booking, token, bills and
+                  reports with the clinic team. Contact us to learn more about
+                  current services and schedules.
+                </p>
+                <Button onClick={() => book()}>
+                  Plan your visit <ArrowUpRight size={17} />
+                </Button>
+              </div>
             </div>
           </div>
-        </header>
-        <main className="workspace-main" id="workspace" tabIndex={-1}>
-          <ErrorBox error={dataError} />
-          {user.must_change_password ? (
-            <Empty
-              title="Set your own password to continue"
-              text="Your account is using a temporary password."
+        )}
+        {page === "contact" && (
+          <div className="content info-page">
+            <PageTitle title="Let’s talk about your care.">
+              For appointments, service availability and help with your account.
+            </PageTitle>
+            <div className="contact-grid">
+              <article className="record-card">
+                <MapPin />
+                <h3>Visit the clinic</h3>
+                <p>
+                  {settings.address ||
+                    "The clinic will publish its address here."}
+                </p>
+                <p>
+                  {settings.opening_hours ||
+                    "Contact reception for opening hours."}
+                </p>
+              </article>
+              <article className="record-card">
+                <Phone />
+                <h3>Speak to reception</h3>
+                {settings.phone ? (
+                  <a href={"tel:" + settings.phone}>{settings.phone}</a>
+                ) : (
+                  <p>Contact details are being configured.</p>
+                )}
+                {settings.email && (
+                  <p>
+                    <a href={"mailto:" + settings.email}>{settings.email}</a>
+                  </p>
+                )}
+                <Button variant="outline small" onClick={() => ask("callback")}>
+                  Request a callback
+                </Button>
+              </article>
+            </div>
+          </div>
+        )}
+        {accountPages.includes(page) &&
+          (checking ? (
+            <div className="content page-title" role="status">
+              Checking your session…
+            </div>
+          ) : user ? (
+            <PatientArea
+              page={page}
+              user={user}
+              settings={settings}
+              notify={notify}
+              signOut={signOut}
+              requireAuth={requireAuth}
+              add={add}
+              save={save}
+              refreshKey={refreshKey}
             />
           ) : (
-            <Current {...props} owner={OWNER_PORTAL} />
-          )}
-          <footer className="workspace-footer">
-            <span>Mahaveer Poly Clinic</span>
-            <span>All times in IST · Amounts in INR</span>
-          </footer>
-        </main>
-      </div>
+            <div className="content info-page">
+              <PageTitle title="Your care. Your space.">
+                Sign in to manage appointments, daily tokens, bills, reports and
+                pharmacy orders.
+              </PageTitle>
+              <Button onClick={() => setAuth(true)}>
+                Sign in or register <ArrowUpRight size={17} />
+              </Button>
+              <img
+                className="signin-art"
+                src="/images/capsule.png"
+                alt="Decorative medicine illustration"
+              />
+            </div>
+          ))}
+        {![
+          "home",
+          "doctors",
+          "lab-tests",
+          "pharmacy",
+          "physio",
+          "search",
+          "about",
+          "contact",
+          ...accountPages,
+        ].includes(page) && (
+          <div className="content info-page">
+            <PageTitle title="Let’s find your way." />
+            <Button onClick={() => go("home")}>Return home</Button>
+          </div>
+        )}
+      </main>
+      <footer className="content">
+        <div className="footer-main">
+          <div>
+            <Logo />
+            <p>Complete care, connected.</p>
+          </div>
+          <div>
+            <span className="eyebrow">EXPLORE</span>
+            <a href="#doctors">Doctors</a>
+            <a href="#lab-tests">Lab tests</a>
+            <a href="#pharmacy">Pharmacy</a>
+            <a href="#physio">Physiotherapy</a>
+          </div>
+          <div>
+            <span className="eyebrow">VISIT & CONTACT</span>
+            <p>
+              {settings.address || "Clinic details will be published here."}
+            </p>
+            {settings.phone && (
+              <a href={"tel:" + settings.phone}>
+                <Phone size={15} />
+                {settings.phone}
+              </a>
+            )}
+            {settings.email && (
+              <a href={"mailto:" + settings.email}>
+                <Mail size={15} />
+                {settings.email}
+              </a>
+            )}
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Mahaveer Polyclinic</span>
+          <button onClick={() => setPrivacy(true)}>Privacy & cookies</button>
+          <a href="#profile">Patient account</a>
+        </div>
+      </footer>
+      <button
+        className="back-top icon-btn"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+      >
+        <ArrowUp size={20} />
+      </button>
+      {!cookie && (
+        <div className="cookie-banner">
+          <p>
+            We use essential cookies for secure sign-in. Optional preferences
+            let us remember the campaign that brought you here.
+          </p>
+          <div>
+            <Button
+              variant="outline small"
+              onClick={() => {
+                localStorage.setItem("mpc_cookies", "necessary");
+                setCookie("necessary");
+              }}
+            >
+              Essential only
+            </Button>
+            <Button
+              variant="small"
+              onClick={() => {
+                localStorage.setItem("mpc_cookies", "all");
+                setCookie("all");
+              }}
+            >
+              Allow preferences
+            </Button>
+          </div>
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
-          <CheckCircle2 size={19} />
           {toast}
           <button
+            className="icon-btn"
+            aria-label="Dismiss"
             onClick={() => setToast("")}
-            aria-label="Dismiss notification"
           >
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
       )}
-      {invoice && (
-        <InvoiceDetail
-          id={invoice}
-          user={user}
-          onClose={() => setInvoice(null)}
-          onSaved={(s) => {
-            refresh();
-            notify(s);
+      {auth && (
+        <Auth
+          whatsappEnabled={settings.whatsapp_enabled === true}
+          receptionPhone={settings.phone || ""}
+          onClose={() => setAuth(false)}
+          onLogin={async () => {
+            await loadUser();
+            // Refresh catalogue with authenticated QA visibility after sign-in.
+            await load();
+            if (pending) {
+              pending();
+              setPending(null);
+            }
           }}
         />
-      )}
-      {(password || user.must_change_password) && (
-        <PasswordForm
-          required={user.must_change_password}
-          onClose={() => setPassword(false)}
-          onSaved={() => {
-            setPassword(false);
-            setUser({ ...user, must_change_password: false });
-            notify("Password updated");
-          }}
+      )}{" "}
+      {booking !== null && (
+        <Booking
+          doctors={doctors}
+          initial={booking}
+          onClose={() => setBooking(null)}
+          notify={notify}
         />
+      )}{" "}
+      {lab !== null && (
+        <LabBooking
+          tests={tests}
+          initial={lab}
+          onClose={() => setLab(null)}
+          notify={notify}
+        />
+      )}{" "}
+      {request && (
+        <ContactForm
+          request={request}
+          onClose={() => setRequest(null)}
+          notify={notify}
+        />
+      )}{" "}
+      {privacy && (
+        <Modal
+          title="Your information, handled with care."
+          onClose={() => setPrivacy(false)}
+        >
+          <p>
+            We use your details to arrange care, provide bills and reports, and
+            respond to enquiries. Your records are available to you and
+            authorized staff according to their roles.
+          </p>
+          <p>
+            WhatsApp care updates are optional and can be disabled in your
+            profile. Verification messages are sent when you request an account
+            code. Medical results are accessed through your signed-in account.
+          </p>
+          <p>
+            Essential cookies maintain your session. Local preferences remember
+            your chosen theme. If you allow preferences, campaign tags from your
+            visit may be attached to your registration. No advertising trackers
+            are included.
+          </p>
+          <p>
+            Contact the clinic for access, correction or retention questions.
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              localStorage.removeItem("mpc_cookies");
+              sessionStorage.removeItem("mpc_utm");
+              setCookie("");
+              setPrivacy(false);
+            }}
+          >
+            Change cookie preferences
+          </Button>
+        </Modal>
       )}
-    </div>
+    </>
   );
 }
+function ContactForm({ request, onClose, notify }) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <Modal title="How can we help?" onClose={onClose}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          setBusy(true);
+          setError("");
+          try {
+            await api("/public/requests", {
+              method: "POST",
+              body: {
+                name: f.get("name"),
+                phone: f.get("phone"),
+                service: request.service,
+                message: f.get("message"),
+                consent: f.get("consent") === "on",
+              },
+            });
+            notify("Your request has been sent to reception.");
+            onClose();
+          } catch (e) {
+            setError(e.message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="form-grid">
+          <Field label="Your name" name="name" required maxLength={200} />
+          <Field label="Phone number" name="phone" type="tel" required />
+        </div>
+        <Field label="Message">
+          <textarea
+            name="message"
+            defaultValue={request.initial}
+            maxLength={4000}
+          />
+        </Field>
+        <label className="checkbox">
+          <input name="consent" type="checkbox" required />I agree to be
+          contacted about this request.
+        </label>
+        <ErrorBox error={error} />
+        <Button busy={busy}>Send request</Button>
+      </form>
+    </Modal>
+  );
+}
+class ErrorBoundary extends React.Component {
+  state = { error: false };
+  static getDerivedStateFromError() {
+    return { error: true };
+  }
+  render() {
+    return this.state.error ? (
+      <div className="content info-page">
+        <h1>Something didn’t load.</h1>
+        <p>Please refresh the page to reconnect.</p>
+        <Button onClick={() => location.reload()}>Refresh</Button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
 createRoot(document.getElementById("root")).render(
-  <>
-    <Experience />
+  <ErrorBoundary>
     <App />
-  </>,
+  </ErrorBoundary>,
 );
