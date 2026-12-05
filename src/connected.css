@@ -536,3 +536,411 @@ a:focus-visible {
 .refund-impact { border: 1px solid #d9caa2; border-left: 4px solid #ac832e; border-radius: 6px; padding: 14px 18px; background: #fffaf0; color: #4c3e20; margin: 16px 0; }
 .refund-impact strong { display: block; margin-bottom: 6px; }
 .refund-impact p { margin: 0; line-height: 1.6; font-size: 13px; }
+
+
+/* --- December 2026 UI refresh: powder blue / lavender / sunset peach --- */
+:root {
+  --powder-blue: #d9ebff;
+  --powder-blue-strong: #bdd9fb;
+  --lavender: #e9ddff;
+  --lavender-strong: #d7c0ff;
+  --sunset-peach: #ffd9ca;
+  --sunset-peach-strong: #ffc2ab;
+  --cream-tint: #fffaf6;
+  --mist: #f7f9ff;
+  --ink-rich: #19364a;
+  --ink-soft: #5e7181;
+  --navy-accent: #365c7c;
+  --success-soft: #e6fff3;
+  --error-soft: #fff2ef;
+}
+body {
+  background:
+    radial-gradient(circle at top left, rgba(217, 235, 255, 0.82), transparent 34%),
+    radial-gradient(circle at top right, rgba(233, 221, 255, 0.76), transparent 26%),
+    linear-gradient(180deg, #fbfcff 0%, #fff9f7 100%);
+  color: var(--ink-rich);
+}
+.app-shell {
+  background: transparent;
+}
+.sidebar {
+  width: 286px;
+  background: linear-gradient(180deg, rgba(54, 92, 124, 0.96) 0%, rgba(77, 114, 150, 0.94) 44%, rgba(111, 120, 177, 0.95) 100%);
+  color: #eef5ff;
+  padding: 18px 16px 18px;
+  border-right: 0;
+  box-shadow: 22px 0 40px rgba(39, 69, 103, 0.18);
+}
+.workspace {
+  margin-left: 286px;
+  background: transparent;
+}
+.sidebar-brand {
+  padding: 10px 8px 18px;
+  margin-bottom: 4px;
+}
+.vector-brand {
+  width: 100%;
+}
+.vector-brand img {
+  width: 220px;
+  filter: brightness(0) invert(1);
+}
+.vector-brand > small {
+  letter-spacing: 3.2px;
+  font-size: 10px;
+  color: rgba(243, 247, 255, 0.76);
+}
+.clinic-switch {
+  position: relative;
+  gap: 14px;
+  padding: 14px 14px;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+  backdrop-filter: blur(12px);
+  margin: 0 2px 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.clinic-symbol {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.14);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+}
+.clinic-switch strong {
+  color: #fff;
+  font-size: 14px;
+}
+.clinic-switch small {
+  color: rgba(240,245,255,0.74);
+}
+.nav-section-label,
+.secondary-label {
+  color: rgba(236, 242, 255, 0.78);
+  letter-spacing: 2.6px;
+  font-size: 10px;
+  margin: 12px 12px 10px;
+}
+.sidebar nav {
+  max-height: calc(100vh - 320px);
+  padding-right: 4px;
+}
+.sidebar nav button {
+  position: relative;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 11px 14px;
+  margin-bottom: 5px;
+  color: rgba(241,245,255,0.88);
+  background: transparent;
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.sidebar nav button span {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.sidebar nav button:hover {
+  background: rgba(255,255,255,0.10);
+  transform: translateX(3px);
+}
+.sidebar nav button.active {
+  background: linear-gradient(135deg, rgba(255,255,255,0.17), rgba(255,217,202,0.26));
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(19, 44, 72, 0.16);
+}
+.nav-active-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #fff;
+  margin-left: auto;
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.18);
+}
+.sidebar-note {
+  border-radius: 18px;
+  padding: 14px 14px;
+  background: rgba(255,255,255,0.10);
+  color: rgba(247,250,255,0.88);
+}
+.sidebar-bottom > button {
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: rgba(247,250,255,0.92);
+}
+.sidebar-bottom > button:hover {
+  background: rgba(255,255,255,0.10);
+}
+.topbar {
+  height: 78px;
+  margin: 18px 22px 0;
+  padding: 0 22px;
+  border: 1px solid rgba(54,92,124,0.08);
+  border-radius: 22px;
+  background: rgba(255,255,255,0.84);
+  box-shadow: 0 18px 38px rgba(98, 110, 140, 0.08);
+  backdrop-filter: blur(16px);
+}
+.breadcrumb,
+.find-patient,
+.user-info small,
+.page-head p,
+.muted {
+  color: var(--ink-soft);
+}
+.breadcrumb strong,
+.user-info strong,
+.page-head h1,
+.panel h3,
+.stat > strong {
+  color: var(--ink-rich);
+}
+.avatar {
+  background: linear-gradient(135deg, var(--powder-blue), var(--lavender));
+  color: #456789;
+}
+.avatar.user-avatar {
+  background: linear-gradient(135deg, #fff1eb, #f6dfd6);
+  color: #8a5b4b;
+}
+.workspace-main {
+  max-width: 1720px;
+  padding: 16px 22px 0;
+}
+.page-head {
+  align-items: stretch;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(251,245,255,0.9));
+  border: 1px solid rgba(84,104,142,0.10);
+  box-shadow: 0 14px 30px rgba(96, 112, 145, 0.08);
+}
+.page-head > div {
+  min-width: 0;
+}
+.page-head .eyebrow {
+  margin-bottom: 7px;
+  color: #6d7d95;
+}
+.page-head h1 {
+  font-size: clamp(1.85rem, 2.5vw, 2.75rem);
+  line-height: 1.06;
+  letter-spacing: -1.4px;
+}
+.page-head p {
+  font-size: 13px;
+  margin-top: 7px;
+  max-width: 920px;
+}
+.page-head .btn {
+  align-self: center;
+}
+.stat-grid,
+.dashboard-grid,
+.ops-two-column,
+.alert-grid,
+.refreshment-layout,
+.refreshment-grid {
+  gap: 16px;
+}
+.stat,
+.panel,
+.alert-card,
+.purchase-line,
+.refreshment-product,
+.refreshment-checkout,
+.empty,
+.error,
+.loading {
+  border-radius: 22px;
+}
+.stat,
+.panel,
+.alert-card,
+.empty,
+.loading {
+  border: 1px solid rgba(84,104,142,0.10);
+  background: rgba(255,255,255,0.93);
+  box-shadow: 0 16px 32px rgba(105, 117, 150, 0.07);
+}
+.panel {
+  overflow: hidden;
+}
+.panel-head {
+  padding: 18px 20px 0;
+}
+.panel > form,
+.order-panel,
+.refreshment-checkout {
+  padding: 20px;
+}
+.panel h3 {
+  font-size: 17px;
+}
+input,
+select,
+textarea,
+.password-wrap {
+  border-radius: 14px;
+  border-color: #dbe3f3;
+  background: #fff;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #8ab0da;
+  box-shadow: 0 0 0 4px rgba(137, 176, 218, 0.16);
+}
+.btn {
+  border-radius: 14px;
+  padding: 10px 15px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #4f87bf, #7c87d8);
+  border-color: transparent;
+  box-shadow: 0 12px 22px rgba(79, 135, 191, 0.18);
+}
+.btn:hover {
+  background: linear-gradient(135deg, #4478ab, #6e79cf);
+}
+.btn.secondary {
+  background: rgba(255,255,255,0.82);
+  border-color: #d9e2f1;
+  color: #38536b;
+  box-shadow: none;
+}
+.status {
+  font-size: 10px;
+  line-height: 1.1;
+  padding: 4px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.toast {
+  right: 24px;
+  bottom: 24px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f1fff7, #eef6ff);
+  border: 1px solid rgba(72, 132, 108, 0.18);
+  color: #2f5b4f;
+  box-shadow: 0 16px 34px rgba(66, 90, 111, 0.12);
+}
+.error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  background: linear-gradient(135deg, var(--error-soft), #fff);
+  color: #9a5647;
+  border: 1px solid rgba(190, 112, 98, 0.20);
+}
+.loading {
+  padding: 18px;
+  background: linear-gradient(135deg, #ffffff, #f8fbff);
+}
+.loading .skeleton {
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(217,235,255,0.62), rgba(255,255,255,0.92), rgba(233,221,255,0.62));
+  background-size: 220% 100%;
+  animation: pulse-loading 1.35s linear infinite;
+}
+@keyframes pulse-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -20% 0; }
+}
+.table-wrap {
+  border-radius: 20px;
+}
+.table-wrap table thead th {
+  font-size: 11px;
+  color: #6b7c8f;
+}
+.table-wrap table tbody tr:hover {
+  background: rgba(217,235,255,0.20);
+}
+.page-queue .page-head,
+.page-patients .page-head,
+.page-appointments .page-head {
+  background: linear-gradient(135deg, rgba(217,235,255,0.94), rgba(255,255,255,0.96));
+}
+.page-payment-review .page-head,
+.page-billing .page-head,
+.page-reports .page-head,
+.page-insights .page-head {
+  background: linear-gradient(135deg, rgba(255,217,202,0.78), rgba(255,255,255,0.96));
+}
+.page-lab-exchange .page-head,
+.page-lab .page-head,
+.page-doctors .page-head {
+  background: linear-gradient(135deg, rgba(233,221,255,0.85), rgba(255,255,255,0.96));
+}
+.page-refreshments .page-head,
+.page-pharmacy .page-head,
+.page-inventory .page-head,
+.page-operations .page-head,
+.page-settings .page-head {
+  background: linear-gradient(135deg, rgba(255,244,236,0.96), rgba(234,241,255,0.96));
+}
+.page-alerts .page-head,
+.page-audit .page-head,
+.page-users .page-head,
+.page-requests .page-head,
+.page-rehab .page-head {
+  background: linear-gradient(135deg, rgba(245,241,255,0.95), rgba(237,248,255,0.97));
+}
+.page-queue .stat > div svg,
+.page-patients .stat > div svg,
+.page-appointments .stat > div svg { color: #5e86b3; }
+.page-payment-review .stat > div svg,
+.page-billing .stat > div svg,
+.page-reports .stat > div svg,
+.page-insights .stat > div svg { color: #cf8c68; }
+.page-lab-exchange .stat > div svg,
+.page-lab .stat > div svg,
+.page-doctors .stat > div svg { color: #8a73c4; }
+.page-pharmacy .stat > div svg,
+.page-inventory .stat > div svg,
+.page-refreshments .stat > div svg { color: #8f7a56; }
+@media (max-width: 1100px) {
+  .sidebar { width: 262px; }
+  .workspace { margin-left: 262px; }
+  .topbar { margin: 14px 16px 0; padding: 0 16px; }
+  .workspace-main { padding: 14px 16px 0; }
+  .page-head { padding: 16px; }
+}
+@media (max-width: 800px) {
+  .sidebar {
+    width: min(86vw, 320px);
+  }
+  .workspace {
+    margin-left: 0;
+  }
+  .topbar {
+    margin: 0;
+    border-radius: 0 0 18px 18px;
+    height: 72px;
+  }
+  .workspace-main {
+    padding: 14px 14px 0;
+  }
+  .page-head {
+    padding: 15px;
+    border-radius: 20px;
+    gap: 14px;
+  }
+  .page-head h1 { font-size: 1.9rem; }
+  .sidebar nav button { padding: 10px 12px; }
+  .stat-grid.four, .stat-grid.three { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 0 12px; }
+  .page-head h1 { font-size: 1.55rem; letter-spacing: -0.8px; }
+  .page-head p { font-size: 12px; }
+  .btn { padding: 9px 13px; }
+  .status { font-size: 9px; padding: 3px 6px; }
+}

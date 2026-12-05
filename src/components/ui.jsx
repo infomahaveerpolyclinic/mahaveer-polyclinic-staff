@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Inbox,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { api, label } from "../api";
 export function Brand({ subtitle = "CARE TEAM" }) {

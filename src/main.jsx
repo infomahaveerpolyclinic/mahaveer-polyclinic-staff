@@ -488,7 +488,7 @@ function App() {
   const Current = components[active];
   return (
     <div
-      className={"app-shell " + (OWNER_PORTAL ? "owner-shell" : "staff-shell")}
+      className={"app-shell " + (OWNER_PORTAL ? "owner-shell" : "staff-shell") + " page-" + active + " role-" + user.role}
     >
       <a
         href="#workspace"
