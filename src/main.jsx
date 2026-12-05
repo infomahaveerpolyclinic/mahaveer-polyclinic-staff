@@ -455,11 +455,11 @@ function App() {
     openInvoice: setInvoice,
   };
   const components = {
-    overview: OWNER_PORTAL
-      ? Insights
-      : ["doctor", "physio"].includes(user.role)
-        ? DoctorCRM
-        : Dashboard,
+    // Daily overview is the operational dashboard. Clinic performance has
+    // its own Insights page; the two menu items must not render duplicates.
+    overview: ["doctor", "physio"].includes(user.role)
+      ? DoctorCRM
+      : Dashboard,
     queue: QueueDesk,
     crm: DoctorCRM,
     "payment-review": PaymentsReview,

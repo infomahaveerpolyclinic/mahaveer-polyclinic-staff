@@ -532,3 +532,7 @@ a:focus-visible {
     filter: none !important;
   }
 }
+
+.refund-impact { border: 1px solid #d9caa2; border-left: 4px solid #ac832e; border-radius: 6px; padding: 14px 18px; background: #fffaf0; color: #4c3e20; margin: 16px 0; }
+.refund-impact strong { display: block; margin-bottom: 6px; }
+.refund-impact p { margin: 0; line-height: 1.6; font-size: 13px; }

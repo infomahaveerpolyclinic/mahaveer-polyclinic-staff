@@ -372,6 +372,20 @@ export function InvoiceDetail({ id, user, onClose, onSaved }) {
                   This records a payment already received or returned. It does
                   not charge a bank account or process a UPI transfer.
                 </p>
+                {mode === "refund" && (
+                  <div className="refund-impact" role="note" aria-label="Refund and booking impact">
+                    <strong>Before you record a refund</strong>
+                    <p>
+                      This is a ledger entry for money already returned; it does
+                      not make a bank/UPI transfer. Refunding an amount increases
+                      the invoice balance due by that amount. If this bill is
+                      linked to an appointment, its booking and queue token
+                      remain unchanged. Cancel a visit separately through the
+                      Appointments screen if necessary. Check-in requires full
+                      payment of any outstanding balance.
+                    </p>
+                  </div>
+                )}
                 <div className="form-grid">
                   <Field
                     label="Amount (₹)"
