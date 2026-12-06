@@ -1,5 +1,5 @@
 import PieChart from "./components/PieChart";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Bell,
   Clock,
@@ -1447,92 +1447,196 @@ export function LabExchange({
     </>
   );
 }
-export function Refreshments({ user, canWrite, version, refresh, notify, openInvoice }) {
-  const { data, error, loading } = useLoad("/refreshments", version),
-    [cart, setCart] = useState({}),
-    [confirm, setConfirm] = useState(null),
-    [product, setProduct] = useState(false);
-  const a = useActions(refresh, notify);
-  const selected = (data || []).filter((p) => cart[p.id] > 0);
-  const total = selected.reduce(
-    (s, p) => s + Number(p.price_paise) * cart[p.id],
-    0,
+export function RefreshmentProductForm({ record, onClose, onSaved }) {
+  return <OpsCatalogEditor editor={{ type: "refreshments", record }} onClose={onClose} onSaved={onSaved} />;
+}
+
+function RefreshmentInventory({ version, refresh, notify }) {
+  const [period, setPeriod] = useState(() => {
+    const to = today();
+    return { from: to.slice(0, 8) + "01", to };
+  });
+  const [editor, setEditor] = useState(null);
+  const { data, error, loading } = useLoad(
+    "/refreshments/overview?" + new URLSearchParams(period),
+    version,
   );
   return (
     <>
       <PageHead
-        title="Reception refreshments"
-        description="Prices and products are managed by the admin. Confirm cash or settled online payment before selling."
-        action={user.role === "owner" && <Button onClick={() => setProduct(true)}><Plus size={16} /> Add product</Button>}
+        title="Refreshment inventory"
+        action={<Button onClick={() => setEditor({})}><Plus size={16} /> Add product</Button>}
       />
-      <ErrorBox error={error || a.err} />
-      <div className="refreshment-layout">
-        <div className="refreshment-grid">
-          {loading ? (
-            <Loading />
-          ) : (
-            (data || []).map((p) => (
-              <article className="panel refreshment-product" key={p.id}>
-                {p.image_url && <img src={p.image_url} alt={p.name} />}
-                <h3>{p.name}</h3>
-                <strong>{money(p.price_paise)}</strong>
-                <p>{p.stock} in stock</p>
-                {canWrite && <Field
-                  label="Quantity"
-                  type="number"
-                  min="0"
-                  max={p.stock}
-                  value={cart[p.id] || 0}
-                  onChange={(e) =>
-                    setCart({ ...cart, [p.id]: Number(e.target.value) })
-                  }
-                />}
-              </article>
-            ))
-          )}
-          {!loading && !data?.length && (
-            <Empty
-              title="No refreshments yet"
-              text={user.role === "owner" ? "Use Add product to create the first item." : "The clinic owner adds products, prices and stock."}
+      <form className="refreshment-report-period" onSubmit={(event) => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        setPeriod({ from: fields.get("from"), to: fields.get("to") });
+      }}>
+        <Field label="Sales from (IST)" name="from" type="date" defaultValue={period.from} required />
+        <Field label="Sales through (IST)" name="to" type="date" defaultValue={period.to} required />
+        <Button variant="secondary">Apply dates</Button>
+      </form>
+      <ErrorBox error={error} />
+      {loading && <Loading />}
+      {data && (
+        <>
+          <div className="stat-grid refreshment-report-stats">
+            <Stat title="Stock on hand" value={data.stock_on_hand} detail="Units across active products" />
+            <Stat title="Units sold" value={data.units_sold} detail={data.sale_count + " recorded sales"} />
+            <Stat title="Gross sales" value={money(data.gross_sales_paise)} detail="Recorded sales value" />
+            <Stat title="Net collections" value={money(data.collected_paise - data.refunded_paise)}
+              detail={money(data.refunded_paise) + " refunded"} />
+          </div>
+          <section className="panel refreshment-stock-panel" aria-label="Product inventory">
+            <Table
+              rows={data.products}
+              empty="No refreshment products"
+              columns={[
+                { title: "Product", render: (row) => (
+                  <div className="refreshment-stock-name">
+                    {row.image_url && <img src={row.image_url} alt={row.name} loading="lazy" />}
+                    <div><strong>{row.name}</strong>{!row.active && <small>Archived</small>}</div>
+                  </div>
+                ) },
+                { title: "Price", render: (row) => money(row.price_paise) },
+                { title: "In stock", key: "stock" },
+                { title: "Units sold", key: "units_sold" },
+                { title: "Edit", render: (row) => (
+                  <Button variant="secondary small" aria-label={"Edit " + row.name}
+                    onClick={() => setEditor({ record: row })}>Edit</Button>
+                ) },
+              ]}
             />
+          </section>
+        </>
+      )}
+      {editor && <RefreshmentProductForm record={editor.record} onClose={() => setEditor(null)}
+        onSaved={(message) => { refresh(); notify(message); }} />}
+    </>
+  );
+}
+
+export function Refreshments(props) {
+  return props.user.role === "owner"
+    ? <RefreshmentInventory {...props} />
+    : <RefreshmentCounter {...props} />;
+}
+
+function RefreshmentCounter({ canWrite, version, refresh, notify, openInvoice }) {
+  const { data, error, loading } = useLoad("/refreshments", version);
+  const [cart, setCart] = useState({});
+  const [query, setQuery] = useState("");
+  const [method, setMethod] = useState("cash");
+  const [confirm, setConfirm] = useState(null);
+  const [product, setProduct] = useState(false);
+  const checkout = useRef(null);
+  const a = useActions(refresh, notify);
+  const products = data || [];
+  const visible = products.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const selected = products.filter((item) => cart[item.id] > 0);
+  const units = selected.reduce((sum, item) => sum + cart[item.id], 0);
+  const total = selected.reduce((sum, item) => sum + Number(item.price_paise) * cart[item.id], 0);
+  const stockChanged = Object.values(cart).filter((qty) => qty > 0).length !== selected.length
+    || selected.some((item) => cart[item.id] > item.stock);
+
+  return (
+    <>
+      <PageHead title="Refreshment counter"
+        action={canWrite && <Button onClick={() => setProduct(true)}><Plus size={16} /> Add product</Button>} />
+      <ErrorBox error={error} />
+      <div className="refreshment-layout">
+        <section className="refreshment-shelf" aria-label="Refreshment products">
+          <Field label="Find a product" type="search" value={query} placeholder="Search refreshments"
+            onChange={(event) => setQuery(event.target.value)} />
+          {loading && <Loading />}
+          <div className="refreshment-grid">
+            {visible.map((item) => (
+              <article className="panel refreshment-product" key={item.id}>
+                <div className="refreshment-photo">
+                  {item.image_url
+                    ? <img src={item.image_url} alt={item.name} loading="lazy" />
+                    : <Package size={24} aria-hidden="true" />}
+                </div>
+                <div className="refreshment-product-body">
+                  <h3>{item.name}</h3>
+                  <div className="refreshment-product-meta">
+                    <strong>{money(item.price_paise)}</strong>
+                    <small>{item.stock} in stock</small>
+                  </div>
+                  {canWrite && <Field
+                    label="Quantity" type="number" min="0" max={Math.min(item.stock, 100)}
+                    disabled={item.stock === 0}
+                    value={cart[item.id] || 0}
+                    onChange={(event) => {
+                      const quantity = Math.min(Math.max(0, Math.trunc(Number(event.target.value)) || 0), item.stock, 100);
+                      setCart((current) => ({ ...current, [item.id]: quantity }));
+                    }}
+                  />}
+                </div>
+              </article>
+            ))}
+          </div>
+          {!loading && !visible.length && (
+            <Empty title={products.length ? "No matching refreshments" : "No refreshments yet"}
+              text={products.length ? "Try a different product name." : canWrite ? "Add a product to start selling." : "Active products will appear here."} />
           )}
-        </div>
+        </section>
         {canWrite && <form
           className="panel refreshment-checkout"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!selected.length) return;
-            const f = new FormData(e.currentTarget);
+          aria-label="Current sale"
+          ref={checkout}
+          tabIndex={-1}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!selected.length || stockChanged) return;
+            const fields = new FormData(event.currentTarget);
             setConfirm({
               total,
               sale: {
-                items: selected.map((p) => ({ id: p.id, quantity: cart[p.id] })),
-                method: total ? f.get("method") : "cash",
-                reference: total ? (f.get("reference") || "") : "",
+                items: selected.map((item) => ({ id: item.id, quantity: cart[item.id] })),
+                method: total ? method : "cash",
+                reference: total && method !== "cash" ? String(fields.get("reference") || "").trim() : "",
                 idempotency_key: crypto.randomUUID(),
                 expected_total_paise: total,
               },
             });
           }}
         >
-          <span className="eyebrow">CURRENT SALE</span>
-          <h2>{money(total)}</h2>
+          <div className="refreshment-sale-heading"><h2>Current sale</h2><strong>{money(total)}</strong></div>
+          <p className="refreshment-sale-count">{units ? units + (units === 1 ? " unit selected" : " units selected") : "Select quantities to start."}</p>
+          {selected.length > 0 && <ul className="refreshment-sale-lines">
+            {selected.map((item) => <li key={item.id}><span>{item.name} × {cart[item.id]}</span>
+              <strong>{money(Number(item.price_paise) * cart[item.id])}</strong></li>)}
+          </ul>}
+          {stockChanged && <ErrorBox error="Stock changed. Adjust the quantities or clear the sale." />}
           {total > 0 && <>
-            <Select
-              label="Payment method"
-              name="method"
-              items={["cash", "upi", "card", "bank"]}
-              required
-            />
-            <Field label="Transaction reference (non-cash)" name="reference" />
+            <Field label="Payment method">
+              <select value={method} onChange={(event) => setMethod(event.target.value)}>
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="bank">Bank transfer</option>
+              </select>
+            </Field>
+            {method !== "cash" && <Field label="Settled transaction reference" name="reference" maxLength={100} required />}
           </>}
           {selected.length > 0 && total === 0 && <p>No payment is due.</p>}
-          <Button disabled={!selected.length}>
-            {selected.length > 0 && total === 0 ? "Review complimentary sale" : "Review payment & sell"}
-          </Button>
+          <div className="refreshment-sale-actions">
+            <Button disabled={!selected.length || stockChanged}>
+              {selected.length > 0 && total === 0 ? "Review complimentary sale" : "Review payment & sell"}
+            </Button>
+            {(units > 0 || stockChanged) && <Button type="button" variant="secondary" onClick={() => setCart({})}>Clear</Button>}
+          </div>
         </form>}
       </div>
-      {product && <OpsCatalogEditor editor={{ type: "refreshments" }} onClose={() => setProduct(false)}
+      {canWrite && units > 0 && !confirm && <Button className="refreshment-mobile-review" type="button"
+        onClick={() => {
+          checkout.current?.scrollIntoView({ block: "center" });
+          checkout.current?.focus({ preventScroll: true });
+        }}>
+        Current sale · {money(total)}
+      </Button>}
+      {product && <RefreshmentProductForm onClose={() => setProduct(false)}
         onSaved={(message) => { refresh(); notify(message); }} />}
       {confirm && (
         <Confirm
@@ -1540,21 +1644,27 @@ export function Refreshments({ user, canWrite, version, refresh, notify, openInv
           busy={a.busy}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
-            const r = await a.run(
-              () =>
-                api("/refreshments/sales", { method: "POST", body: confirm.sale }),
-              confirm.total ? "Paid sale recorded" : "Complimentary sale recorded",
-            );
-            if (r) {
+            const result = await a.run(async () => {
+              try {
+                return await api("/refreshments/sales", { method: "POST", body: confirm.sale });
+              } catch (error) {
+                if (error.status === 409) {
+                  setConfirm(null);
+                  refresh();
+                }
+                throw error;
+              }
+            }, confirm.total ? "Paid sale recorded" : "Complimentary sale recorded");
+            if (result) {
               setCart({});
               setConfirm(null);
-              openInvoice(r.id);
+              openInvoice(result.id);
             }
           }}
         >
           {confirm.total
-            ? "Confirm that the cash or online payment has been received. This records the sale and reduces stock."
-            : "This records the complimentary sale and reduces stock."}
+            ? "Confirm payment was received. Saving the sale reduces stock."
+            : "Saving the complimentary sale reduces stock."}
         </Confirm>
       )}
     </>
@@ -2186,6 +2296,7 @@ function OpsCatalogEditor({ editor, onClose, onSaved }) {
                         : f.get(k) || "";
               const ok = await a.run(
                 async () => {
+                  if (isProduct && editor.record) body.expected_stock = Number(editor.record.stock);
                   const imageData = await readCatalogImage(f);
                   if (imageData !== undefined) body.image_data = imageData;
                   if (isProduct && (!editor.record || editor.record.image_url) && !imageData && !body.image_url)
@@ -2231,7 +2342,7 @@ function OpsCatalogEditor({ editor, onClose, onSaved }) {
                   defaultValue={
                     kind === "money"
                       ? Number(editor.record?.[key] || 0) / 100
-                      : editor.record?.[key] || ""
+                      : editor.record?.[key] ?? ""
                   }
                 />
               ),

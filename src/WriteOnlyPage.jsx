@@ -4,7 +4,7 @@ import { PatientForm } from "./components/PatientForms";
 import { NewAppointment } from "./components/AppointmentForms";
 import { LabOrderForm, RehabForm } from "./components/ClinicalForms";
 import { PharmacySale } from "./components/FinanceForms";
-import { ExpenseForm, PurchaseForm } from "./OpsPages";
+import { ExpenseForm, PurchaseForm, RefreshmentProductForm } from "./OpsPages";
 import { canUsePage } from "./PageAccess";
 
 export function WriteOnlyPage({ page, title, user, catalog, notify, refresh }) {
@@ -17,6 +17,7 @@ export function WriteOnlyPage({ page, title, user, catalog, notify, refresh }) {
     purchases: ["inventory", "pharmacy"].includes(user.role) && ["Receive against bill", PurchaseForm],
     inventory: canUsePage(user, "purchases", "write") && ["Receive stock", PurchaseForm],
     insights: ["Record expense", ExpenseForm],
+    refreshments: ["Add product", RefreshmentProductForm],
     rehab: canUsePage(user, "patients", "read") && ["Create plan", RehabForm],
   };
   const action = actions[page];

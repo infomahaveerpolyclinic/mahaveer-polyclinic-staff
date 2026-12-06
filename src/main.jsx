@@ -75,6 +75,7 @@ import {
 } from "./pages";
 import "./style.css";
 import "./novo-theme.css";
+import "./refreshments.css";
 const routes = [
   [
     "queue",
@@ -102,7 +103,7 @@ const routes = [
     FlaskConical,
     ["owner", "lab", "lab_manager"],
   ],
-  ["refreshments", "Refreshment counter", Plus, ["owner", "receptionist"]],
+  ["refreshments", OWNER_PORTAL ? "Refreshment inventory" : "Refreshment counter", Plus, ["owner", "receptionist"]],
   ["insights", "Clinic performance", BarChart3, ["owner", "accountant"]],
   [
     "alerts",
