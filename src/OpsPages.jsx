@@ -1453,8 +1453,9 @@ export function Refreshments({ user, canWrite, version, refresh, notify, openInv
     [confirm, setConfirm] = useState(null),
     [product, setProduct] = useState(false);
   const a = useActions(refresh, notify);
-  const total = (data || []).reduce(
-    (s, p) => s + Number(p.price_paise) * (cart[p.id] || 0),
+  const selected = (data || []).filter((p) => cart[p.id] > 0);
+  const total = selected.reduce(
+    (s, p) => s + Number(p.price_paise) * cart[p.id],
     0,
   );
   return (
@@ -1500,40 +1501,49 @@ export function Refreshments({ user, canWrite, version, refresh, notify, openInv
           className="panel refreshment-checkout"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!selected.length) return;
             const f = new FormData(e.currentTarget);
             setConfirm({
-              items: Object.entries(cart)
-                .filter(([, q]) => q > 0)
-                .map(([id, q]) => ({ id: Number(id), quantity: q })),
-              method: f.get("method"),
-              reference: f.get("reference") || "",
-              idempotency_key: crypto.randomUUID(),
+              total,
+              sale: {
+                items: selected.map((p) => ({ id: p.id, quantity: cart[p.id] })),
+                method: total ? f.get("method") : "cash",
+                reference: total ? (f.get("reference") || "") : "",
+                idempotency_key: crypto.randomUUID(),
+                expected_total_paise: total,
+              },
             });
           }}
         >
           <span className="eyebrow">CURRENT SALE</span>
           <h2>{money(total)}</h2>
-          <Select
-            label="Payment method"
-            name="method"
-            items={["cash", "upi", "card", "bank"]}
-          />
-          <Field label="Transaction reference (non-cash)" name="reference" />
-          <Button disabled={total <= 0}>Review payment & sell</Button>
+          {total > 0 && <>
+            <Select
+              label="Payment method"
+              name="method"
+              items={["cash", "upi", "card", "bank"]}
+              required
+            />
+            <Field label="Transaction reference (non-cash)" name="reference" />
+          </>}
+          {selected.length > 0 && total === 0 && <p>No payment is due.</p>}
+          <Button disabled={!selected.length}>
+            {selected.length > 0 && total === 0 ? "Review complimentary sale" : "Review payment & sell"}
+          </Button>
         </form>}
       </div>
       {product && <OpsCatalogEditor editor={{ type: "refreshments" }} onClose={() => setProduct(false)}
         onSaved={(message) => { refresh(); notify(message); }} />}
       {confirm && (
         <Confirm
-          title={"Confirm payment of " + money(total) + "?"}
+          title={confirm.total ? "Confirm payment of " + money(confirm.total) + "?" : "Confirm complimentary sale?"}
           busy={a.busy}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
             const r = await a.run(
               () =>
-                api("/refreshments/sales", { method: "POST", body: confirm }),
-              "Paid sale recorded",
+                api("/refreshments/sales", { method: "POST", body: confirm.sale }),
+              confirm.total ? "Paid sale recorded" : "Complimentary sale recorded",
             );
             if (r) {
               setCart({});
@@ -1542,8 +1552,9 @@ export function Refreshments({ user, canWrite, version, refresh, notify, openInv
             }
           }}
         >
-          Confirm that you have received the cash or verified the online
-          payment. This records the sale and reduces stock.
+          {confirm.total
+            ? "Confirm that the cash or online payment has been received. This records the sale and reduces stock."
+            : "This records the complimentary sale and reduces stock."}
         </Confirm>
       )}
     </>
