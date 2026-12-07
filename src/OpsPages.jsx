@@ -1527,146 +1527,118 @@ function RefreshmentCounter({ canWrite, version, refresh, notify, openInvoice })
   const [cart, setCart] = useState({});
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("cash");
+  const [reference, setReference] = useState("");
   const [confirm, setConfirm] = useState(null);
-  const [product, setProduct] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [message, setMessage] = useState("");
   const checkout = useRef(null);
   const a = useActions(refresh, notify);
-  const products = data || [];
+  const products = Array.isArray(data) ? data : [];
   const visible = products.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const selected = products.filter((item) => cart[item.id] > 0);
+  const selected = products.filter((item) => Number(cart[item.id]) > 0);
   const units = selected.reduce((sum, item) => sum + cart[item.id], 0);
   const total = selected.reduce((sum, item) => sum + Number(item.price_paise) * cart[item.id], 0);
-  const stockChanged = Object.values(cart).filter((qty) => qty > 0).length !== selected.length
-    || selected.some((item) => cart[item.id] > item.stock);
-
+  const stockChanged = Object.values(cart).filter((qty) => qty > 0).length !== selected.length || selected.some((item) => cart[item.id] > Number(item.stock));
+  const changeQuantity = (item, quantity) => {
+    if (!canWrite) return;
+    const desired = Number(quantity);
+    const amount = Math.min(Math.max(0, Number.isFinite(desired) ? Math.trunc(desired) : 0), Math.max(0, Number(item.stock)), 100);
+    if (desired > Number(item.stock)) { notify?.(`Only ${item.stock} units of ${item.name} are available.`, "error"); }
+    setCart((current) => ({ ...current, [item.id]: amount }));
+  };
+  const addItem = (item) => {
+    if (!canWrite) return;
+    if (Number(item.stock) < 1) { notify?.(`${item.name} is out of stock.`, "error"); return; }
+    if (Number(cart[item.id] || 0) >= Number(item.stock)) { notify?.(`Maximum available stock reached for ${item.name}.`, "error"); return; }
+    changeQuantity(item, Number(cart[item.id] || 0) + 1);
+    setMessage(`${item.name} added to the bill`);
+  };
+  const addDropped = (event) => {
+    event.preventDefault();
+    setDragging(false);
+    const id = event.dataTransfer.getData("text/plain");
+    const item = products.find((entry) => String(entry.id) === id);
+    if (item) addItem(item);
+  };
+  const resetBill = () => { setCart({}); setMethod("cash"); setReference(""); setMessage(""); };
   return (
     <>
-      <PageHead title="Refreshment counter"
-        action={canWrite && <Button onClick={() => setProduct(true)}><Plus size={16} /> Add product</Button>} />
+      <PageHead title="Refreshment counter" description="Select a product or drag it into the bill. Product inventory is managed by the clinic administrator." />
       <ErrorBox error={error} />
-      <div className="refreshment-layout">
-        <section className="refreshment-shelf" aria-label="Refreshment products">
-          <Field label="Find a product" type="search" value={query} placeholder="Search refreshments"
-            onChange={(event) => setQuery(event.target.value)} />
+      <div className="refreshment-layout refreshment-pos">
+        <section className="refreshment-shelf" aria-label="Available refreshments">
+          <div className="pos-shelf-header">
+            <div><span className="pos-eyebrow">COUNTER CATALOG</span><h2>Choose refreshments</h2><p>Click Add to bill or drag a product onto the billing panel.</p></div>
+            <span className="pos-count">{products.length} products</span>
+          </div>
+          <label className="pos-product-search"><span className="sr-only">Search refreshments</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search drinks, water, coffee…" /></label>
           {loading && <Loading />}
           <div className="refreshment-grid">
             {visible.map((item) => (
-              <article className="panel refreshment-product" key={item.id}>
-                <div className="refreshment-photo">
-                  {item.image_url
-                    ? <img src={item.image_url} alt={item.name} loading="lazy" />
-                    : <Package size={24} aria-hidden="true" />}
-                </div>
+              <article className={"panel refreshment-product pos-product " + (Number(item.stock) < 1 ? "pos-sold-out" : "")} key={item.id}
+                draggable={canWrite && Number(item.stock) > 0}
+                onDragStart={(event) => { event.dataTransfer.setData("text/plain", String(item.id)); event.dataTransfer.effectAllowed = "copy"; }}>
+                <div className="refreshment-photo">{item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" /> : <Package size={28} />}</div>
                 <div className="refreshment-product-body">
                   <h3>{item.name}</h3>
-                  <div className="refreshment-product-meta">
-                    <strong>{money(item.price_paise)}</strong>
-                    <small>{item.stock} in stock</small>
-                  </div>
-                  {canWrite && <Field
-                    label="Quantity" type="number" min="0" max={Math.min(item.stock, 100)}
-                    disabled={item.stock === 0}
-                    value={cart[item.id] || 0}
-                    onChange={(event) => {
-                      const quantity = Math.min(Math.max(0, Math.trunc(Number(event.target.value)) || 0), item.stock, 100);
-                      setCart((current) => ({ ...current, [item.id]: quantity }));
-                    }}
-                  />}
+                  <div className="refreshment-product-meta"><strong>{money(item.price_paise)}</strong><small>{Number(item.stock) > 0 ? `${item.stock} available` : "Out of stock"}</small></div>
+                  {canWrite && <button type="button" className="pos-add-btn" disabled={Number(item.stock) < 1 || cart[item.id] >= Math.min(100, item.stock)} onClick={() => addItem(item)}><Plus size={15} /> Add to bill</button>}
                 </div>
               </article>
             ))}
           </div>
-          {!loading && !visible.length && (
-            <Empty title={products.length ? "No matching refreshments" : "No refreshments yet"}
-              text={products.length ? "Try a different product name." : canWrite ? "Add a product to start selling." : "Active products will appear here."} />
-          )}
+          {!loading && !visible.length && <Empty title={products.length ? "No matching refreshments" : "No refreshments available"} text={products.length ? "Try searching for another item." : "Ask the administrator to add items and stock."} />}
         </section>
-        {canWrite && <form
-          className="panel refreshment-checkout"
-          aria-label="Current sale"
-          ref={checkout}
-          tabIndex={-1}
+        {canWrite && <form className={"panel refreshment-checkout pos-bill " + (dragging ? "pos-drop-active" : "")}
+          aria-label="Current bill" ref={checkout} tabIndex={-1}
+          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDragging(true); }}
+          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
+          onDrop={addDropped}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!selected.length || stockChanged) return;
-            const fields = new FormData(event.currentTarget);
-            setConfirm({
-              total,
-              sale: {
-                items: selected.map((item) => ({ id: item.id, quantity: cart[item.id] })),
-                method: total ? method : "cash",
-                reference: total && method !== "cash" ? String(fields.get("reference") || "").trim() : "",
-                idempotency_key: crypto.randomUUID(),
-                expected_total_paise: total,
-              },
-            });
-          }}
-        >
-          <div className="refreshment-sale-heading"><h2>Current sale</h2><strong>{money(total)}</strong></div>
-          <p className="refreshment-sale-count">{units ? units + (units === 1 ? " unit selected" : " units selected") : "Select quantities to start."}</p>
-          {selected.length > 0 && <ul className="refreshment-sale-lines">
-            {selected.map((item) => <li key={item.id}><span>{item.name} × {cart[item.id]}</span>
-              <strong>{money(Number(item.price_paise) * cart[item.id])}</strong></li>)}
-          </ul>}
-          {stockChanged && <ErrorBox error="Stock changed. Adjust the quantities or clear the sale." />}
-          {total > 0 && <>
-            <Field label="Payment method">
-              <select value={method} onChange={(event) => setMethod(event.target.value)}>
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-                <option value="card">Card</option>
-                <option value="bank">Bank transfer</option>
-              </select>
-            </Field>
-            {method !== "cash" && <Field label="Settled transaction reference" name="reference" maxLength={100} required />}
-          </>}
-          {selected.length > 0 && total === 0 && <p>No payment is due.</p>}
-          <div className="refreshment-sale-actions">
-            <Button disabled={!selected.length || stockChanged}>
-              {selected.length > 0 && total === 0 ? "Review complimentary sale" : "Review payment & sell"}
-            </Button>
-            {(units > 0 || stockChanged) && <Button type="button" variant="secondary" onClick={() => setCart({})}>Clear</Button>}
-          </div>
+            if (!selected.length || stockChanged || a.busy) return;
+            if (total > 0 && method === "upi" && !reference.trim()) { notify?.("Enter the received UPI transaction reference before checkout.", "error"); return; }
+            setConfirm({ total, sale: {
+              items: selected.map((item) => ({ id: item.id, quantity: cart[item.id] })),
+              method: total ? method : "cash",
+              reference: total && method === "upi" ? reference.trim() : "",
+              idempotency_key: crypto.randomUUID(), expected_total_paise: total,
+            }});
+          }}>
+          <div className="pos-bill-top"><span className="pos-eyebrow">LIVE BILLING</span><span className="pos-live-dot">New sale</span></div>
+          <div className="refreshment-sale-heading"><h2>Current bill</h2><strong>{money(total)}</strong></div>
+          <p className="refreshment-sale-count">{units ? `${units} item${units === 1 ? "" : "s"} in this bill` : "Ready for your next customer"}</p>
+          {message && <p className="pos-inline-success" role="status">{message}</p>}
+          {selected.length ? <ul className="refreshment-sale-lines pos-lines">{selected.map((item) => <li key={item.id}>
+            <div className="pos-line-main"><strong>{item.name}</strong><small>{money(item.price_paise)} each</small></div>
+            <div className="pos-stepper"><button type="button" aria-label={`Remove one ${item.name}`} onClick={() => changeQuantity(item, cart[item.id] - 1)}>−</button><input aria-label={`${item.name} quantity`} type="number" min="0" max={Math.min(100, item.stock)} value={cart[item.id]} onChange={(e) => changeQuantity(item, e.target.value)} /><button type="button" aria-label={`Add one ${item.name}`} disabled={cart[item.id] >= Math.min(100, item.stock)} onClick={() => addItem(item)}>+</button></div>
+            <strong className="pos-line-total">{money(Number(item.price_paise) * cart[item.id])}</strong>
+            <button className="pos-remove" type="button" aria-label={`Remove ${item.name} from bill`} onClick={() => changeQuantity(item, 0)}>×</button>
+          </li>)}</ul> : <div className="pos-drop-hint"><Package size={30} /><strong>Drop products here</strong><span>Drag items from the left or use Add to bill</span></div>}
+          {stockChanged && <ErrorBox error="Inventory has changed. Adjust your bill before checkout." />}
+          {selected.length > 0 && <div className="pos-payment">
+            <div className="pos-total-row"><span>Subtotal</span><strong>{money(total)}</strong></div>
+            <div className="pos-total-row pos-grand-total"><span>Amount payable</span><strong>{money(total)}</strong></div>
+            <span className="pos-payment-label">Payment received through</span>
+            <div className="pos-methods" role="group" aria-label="Payment method">
+              <button type="button" className={method === "cash" ? "active" : ""} aria-pressed={method === "cash"} onClick={() => { setMethod("cash"); setReference(""); }}>Cash</button>
+              <button type="button" className={method === "upi" ? "active" : ""} aria-pressed={method === "upi"} onClick={() => setMethod("upi")}>UPI</button>
+            </div>
+            {method === "upi" && <label className="pos-reference">UPI payment reference<input value={reference} maxLength={100} required placeholder="Enter successful UPI transaction ID" onChange={(e) => setReference(e.target.value)} /></label>}
+            <p className="pos-payment-note">Verify that the payment was received before proceeding. Checkout records the sale and updates stock through the server.</p>
+          </div>}
+          <div className="refreshment-sale-actions pos-actions"><Button disabled={!selected.length || stockChanged || a.busy} busy={a.busy}>Proceed to checkout</Button><Button type="button" variant="secondary" disabled={!units || a.busy} onClick={resetBill}>Clear bill</Button></div>
         </form>}
       </div>
-      {canWrite && units > 0 && !confirm && <Button className="refreshment-mobile-review" type="button"
-        onClick={() => {
-          checkout.current?.scrollIntoView({ block: "center" });
-          checkout.current?.focus({ preventScroll: true });
-        }}>
-        Current sale · {money(total)}
-      </Button>}
-      {product && <RefreshmentProductForm onClose={() => setProduct(false)}
-        onSaved={(message) => { refresh(); notify(message); }} />}
-      {confirm && (
-        <Confirm
-          title={confirm.total ? "Confirm payment of " + money(confirm.total) + "?" : "Confirm complimentary sale?"}
-          busy={a.busy}
-          onClose={() => setConfirm(null)}
-          onConfirm={async () => {
-            const result = await a.run(async () => {
-              try {
-                return await api("/refreshments/sales", { method: "POST", body: confirm.sale });
-              } catch (error) {
-                if (error.status === 409) {
-                  setConfirm(null);
-                  refresh();
-                }
-                throw error;
-              }
-            }, confirm.total ? "Paid sale recorded" : "Complimentary sale recorded");
-            if (result) {
-              setCart({});
-              setConfirm(null);
-              openInvoice(result.id);
-            }
-          }}
-        >
-          {confirm.total
-            ? "Confirm payment was received. Saving the sale reduces stock."
-            : "Saving the complimentary sale reduces stock."}
-        </Confirm>
-      )}
+      {canWrite && units > 0 && !confirm && <Button className="refreshment-mobile-review" type="button" onClick={() => { checkout.current?.scrollIntoView({ block: "center" }); checkout.current?.focus({ preventScroll: true }); }}>Bill · {money(total)}</Button>}
+      {confirm && <Confirm title={confirm.total ? `Confirm received payment of ${money(confirm.total)}?` : "Confirm complimentary sale?"} busy={a.busy} onClose={() => setConfirm(null)} onConfirm={async () => {
+        const result = await a.run(async () => {
+          try { return await api("/refreshments/sales", { method: "POST", body: confirm.sale }); }
+          catch (error) { if (error.status === 409) { setConfirm(null); refresh(); } throw error; }
+        }, "Sale saved successfully. Stock updated. Ready for the next customer.");
+        if (result?.id) { resetBill(); setConfirm(null); /* Keep the billing page ready for another customer. */ }
+        else if (result) { notify?.("The server did not return a sale ID. Please verify the sale before trying again.", "error"); setConfirm(null); }
+      }}>Confirm the payment has been received. The server will save this transaction and deduct inventory; the bill will clear after a successful response.</Confirm>}
     </>
   );
 }

@@ -947,3 +947,11 @@ textarea:focus {
   .btn { padding: 9px 13px; }
   .status { font-size: 9px; padding: 3px 6px; }
 }
+
+/* Login: keep form higher on screen and visibility icon inside right edge. */
+.login-form-section {align-items:flex-start;padding-top:clamp(45px,9vh,95px)}
+.login-form-section .login-form {margin:0 auto}
+.login-form .password-wrap, .password-wrap {display:flex;position:relative;align-items:center;width:100%;min-height:48px;overflow:hidden}
+.password-wrap > input {width:100%;flex:1;min-width:0;padding-right:52px !important;box-sizing:border-box}
+.password-wrap > button {position:absolute !important;top:50%;right:5px;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:9px;z-index:1;cursor:pointer;background:transparent}
+.login-form .field:has(.password-wrap) {display:flex;flex-direction:column;align-items:stretch}

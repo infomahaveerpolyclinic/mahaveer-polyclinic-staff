@@ -757,3 +757,19 @@ body {
 }
 .pie-legend button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: #eeeafb; border-color: var(--ops-line); }
 .pie-swatch { width: 9px; height: 9px; border-radius: 50%; }
+
+/* Patient search: compact, distinct workspace */
+.patient-search-workspace {padding:23px !important;border:1px solid #e2e9f6 !important;border-radius:18px !important;background:#fff !important}
+.patient-search-intro {display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:16px}
+.patient-search-eyebrow {font-size:10px;letter-spacing:1.5px;font-weight:750;color:#6585b4}
+.patient-search-intro h2 {font-size:21px;letter-spacing:-.5px;margin:4px 0}
+.patient-search-intro p {font-size:12px;color:#72829a;margin:0}
+.patient-search-count {white-space:nowrap;border:1px solid #dfe8f5;background:#f2f6fd;border-radius:25px;padding:8px 12px;font-size:11px;color:#566f97}
+.patient-search-toolbar {background:#f5f8ff;padding:12px;border:1px solid #e3eaf6;border-radius:13px;margin-bottom:18px;gap:10px;display:flex;align-items:center}
+.patient-search-toolbar .search-box {flex:1;max-width:none}
+.patient-search-toolbar input {min-height:44px;max-width:none;border:1px solid #d9e5f4;border-radius:10px;background:#fff}
+.patient-search-clear {border:1px solid #d7e2f2;border-radius:10px;padding:10px 13px;color:#536b93;background:white;cursor:pointer;white-space:nowrap}
+.clinic-sidebar .rail-search {border:1px solid #d6e4f4;background:#fff;border-radius:11px;min-height:43px;box-shadow:0 4px 14px #24385307}
+.clinic-sidebar .rail-search:focus-within {border-color:#83a9d5;box-shadow:0 0 0 3px #86aee02a}
+.clinic-sidebar .rail-search input {background:transparent;border:0;box-shadow:none !important;font-size:12px}
+@media(max-width:650px){.patient-search-workspace{padding:13px !important}.patient-search-intro{align-items:flex-start;flex-direction:column}.patient-search-toolbar{flex-wrap:wrap}.patient-search-clear{width:100%}}

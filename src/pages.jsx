@@ -475,14 +475,15 @@ export function Patients({
           )
         }
       />
-      <div className="panel">
-        <div className="toolbar">
+      <div className="panel patient-search-workspace">
+        <div className="patient-search-intro"><div><span className="patient-search-eyebrow">PATIENT DIRECTORY</span><h2>Find the right patient, faster.</h2><p>Search records by patient name, phone number or patient ID. Results update as you type.</p></div><span className="patient-search-count">{data?.total || 0} matching records</span></div>
+        <div className="toolbar patient-search-toolbar">
           <SearchBox
             value={q}
             onChange={setQ}
-            placeholder="Search name, phone or patient ID"
+            placeholder="Type a name, phone number, or patient ID…"
           />
-          <span className="muted">{data?.total || 0} records</span>
+          {q && <button type="button" className="patient-search-clear" onClick={() => setQ("")}>Clear search</button>}
         </div>
         <ErrorBox error={error} />
         {loading ? (
