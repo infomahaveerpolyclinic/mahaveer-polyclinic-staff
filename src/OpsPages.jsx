@@ -1,3 +1,6 @@
+import { Ledger, Sales, Restock } from "./Commerce";
+import { StockEntry } from "./StockEntry";
+import { canUsePage as pageAllowed } from "./PageAccess";
 import PieChart from "./components/PieChart";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -16,7 +19,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api, API, money, paise, today, dateOnly, time, label } from "./api";
-import { CatalogImageField, readCatalogImage } from "./components/CatalogImageField";
+import {
+  CatalogImageField,
+  readCatalogImage,
+} from "./components/CatalogImageField";
 import {
   Button,
   Field,
@@ -131,7 +137,10 @@ export function QueueDesk({
 }) {
   const [day, setDay] = useState(today()),
     [confirm, setConfirm] = useState(null);
-  const { data, error, loading, refreshing } = useLoad("/queue?date=" + day, version);
+  const { data, error, loading, refreshing } = useLoad(
+    "/queue?date=" + day,
+    version,
+  );
   const actions = useActions(refresh, notify);
   useEffect(() => {
     const t = setInterval(() => !document.hidden && refresh(), 15000);
@@ -143,140 +152,150 @@ export function QueueDesk({
       <PageHead
         title="Live token desk"
         description="One daily counter for online and reception registrations. Tokens are issued after full payment."
-        action={["owner", "receptionist", "doctor", "physio"].includes(user.role) && (
-          <Button variant="secondary" onClick={() => navigate("appointments")}>
-            Appointments <ArrowUpRight size={16} />
-          </Button>
-        )}
+        action={
+          ["owner", "receptionist", "doctor", "physio"].includes(user.role) && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate("appointments")}
+            >
+              Appointments <ArrowUpRight size={16} />
+            </Button>
+          )
+        }
       />
       <section className="queue-console" aria-label="Token queue">
-      <div className="stat-grid four">
-        <Stat
-          title="Issued"
-          value={rows.length}
-          icon={Users}
-          tone="featured"
-        />
-        <Stat
-          title="Waiting"
-          value={rows.filter((t) => t.status === "waiting").length}
-          icon={Clock}
-        />
-        <Stat
-          title="In care"
-          value={
-            rows.filter((t) => ["called", "serving"].includes(t.status)).length
-          }
-          icon={Activity}
-        />
-        <Stat
-          title="Completed"
-          value={rows.filter((t) => t.status === "done").length}
-        />
-      </div>
-      <div className="panel">
-        <div className="toolbar">
-          <Field
-            label="Queue date"
-            type="date"
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
+        <div className="stat-grid four">
+          <Stat
+            title="Issued"
+            value={rows.length}
+            icon={Users}
+            tone="featured"
           />
-          <span className="queue-sync" role="status">{refreshing ? "Updating queue…" : "Auto-refresh · 15 sec · IST"}</span>
+          <Stat
+            title="Waiting"
+            value={rows.filter((t) => t.status === "waiting").length}
+            icon={Clock}
+          />
+          <Stat
+            title="In care"
+            value={
+              rows.filter((t) => ["called", "serving"].includes(t.status))
+                .length
+            }
+            icon={Activity}
+          />
+          <Stat
+            title="Completed"
+            value={rows.filter((t) => t.status === "done").length}
+          />
         </div>
-        <ErrorBox error={error || actions.err} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={rows}
-            columns={[
-              {
-                title: "Token",
-                render: (t) => (
-                  <strong className="queue-number">
-                    {String(t.number).padStart(2, "0")}
-                  </strong>
-                ),
-              },
-              {
-                title: "Patient",
-                render: (t) => (
-                  <div>
-                    {t.patient_name}
-                    <small>{t.patient_no}</small>
-                  </div>
-                ),
-              },
-              { title: "Scheduled", render: (t) => time(t.scheduled_at) },
-              {
-                title: "Service / doctor",
-                render: (t) => (
-                  <div>
-                    {t.doctor_name || label(t.service)}
-                    <small>{t.reason}</small>
-                  </div>
-                ),
-              },
-              { title: "Status", render: (t) => <Status value={t.status} /> },
-              {
-                title: "Actions",
-                render: (t) => (
-                  <div className="row-actions">
-                    {["waiting", "called", "skipped"].includes(t.status) && (
-                      <Button
-                        write variant="small"
-                        onClick={() =>
-                          setConfirm({
-                            id: t.id,
-                            action:
-                              t.status === "skipped"
-                                ? "recall"
-                                : t.status === "waiting"
-                                  ? "call"
-                                  : "skip",
-                            number: t.number,
-                          })
-                        }
-                      >
-                        {t.status === "skipped"
-                          ? "Recall"
-                          : t.status === "waiting"
-                            ? "Call token"
-                            : "Skip"}
-                      </Button>
-                    )}
-                    {t.status === "called" && !t.appointment_id && (
-                      <Button
-                        write variant="small"
-                        onClick={() =>
-                          setConfirm({
-                            id: t.id,
-                            action: "complete",
-                            number: t.number,
-                          })
-                        }
-                      >
-                        Complete
-                      </Button>
-                    )}
-                    {["owner", "receptionist", "lab", "lab_manager"].includes(
-                      user.role,
-                    ) && (
-                      <Button
-                        variant="text"
-                        onClick={() => openInvoice(t.invoice_id)}
-                      >
-                        Bill
-                      </Button>
-                    )}
-                  </div>
-                ),
-              },
-            ]}
-          />
-        )}
-      </div>
+        <div className="panel">
+          <div className="toolbar">
+            <Field
+              label="Queue date"
+              type="date"
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+            />
+            <span className="queue-sync" role="status">
+              {refreshing ? "Updating queue…" : "Auto-refresh · 15 sec · IST"}
+            </span>
+          </div>
+          <ErrorBox error={error || actions.err} />
+          {loading ? (
+            <Loading />
+          ) : (
+            <Table
+              rows={rows}
+              columns={[
+                {
+                  title: "Token",
+                  render: (t) => (
+                    <strong className="queue-number">
+                      {String(t.number).padStart(2, "0")}
+                    </strong>
+                  ),
+                },
+                {
+                  title: "Patient",
+                  render: (t) => (
+                    <div>
+                      {t.patient_name}
+                      <small>{t.patient_no}</small>
+                    </div>
+                  ),
+                },
+                { title: "Scheduled", render: (t) => time(t.scheduled_at) },
+                {
+                  title: "Service / doctor",
+                  render: (t) => (
+                    <div>
+                      {t.doctor_name || label(t.service)}
+                      <small>{t.reason}</small>
+                    </div>
+                  ),
+                },
+                { title: "Status", render: (t) => <Status value={t.status} /> },
+                {
+                  title: "Actions",
+                  render: (t) => (
+                    <div className="row-actions">
+                      {["waiting", "called", "skipped"].includes(t.status) && (
+                        <Button
+                          write
+                          variant="small"
+                          onClick={() =>
+                            setConfirm({
+                              id: t.id,
+                              action:
+                                t.status === "skipped"
+                                  ? "recall"
+                                  : t.status === "waiting"
+                                    ? "call"
+                                    : "skip",
+                              number: t.number,
+                            })
+                          }
+                        >
+                          {t.status === "skipped"
+                            ? "Recall"
+                            : t.status === "waiting"
+                              ? "Call token"
+                              : "Skip"}
+                        </Button>
+                      )}
+                      {t.status === "called" && !t.appointment_id && (
+                        <Button
+                          write
+                          variant="small"
+                          onClick={() =>
+                            setConfirm({
+                              id: t.id,
+                              action: "complete",
+                              number: t.number,
+                            })
+                          }
+                        >
+                          Complete
+                        </Button>
+                      )}
+                      {["owner", "receptionist", "lab", "lab_manager"].includes(
+                        user.role,
+                      ) && (
+                        <Button
+                          variant="text"
+                          onClick={() => openInvoice(t.invoice_id)}
+                        >
+                          Bill
+                        </Button>
+                      )}
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </div>
       </section>
       {confirm && (
         <Confirm
@@ -314,7 +333,9 @@ export function PaymentsReview({
     [filter, setFilter] = useState("all");
   const a = useActions(refresh, notify);
   const submissions = data || [];
-  const awaitingReview = submissions.filter((submission) => submission.status === "pending");
+  const awaitingReview = submissions.filter(
+    (submission) => submission.status === "pending",
+  );
   return (
     <>
       <PageHead
@@ -326,74 +347,88 @@ export function PaymentsReview({
           <strong>{awaitingReview.length}</strong>
           <span>Awaiting verification</span>
           <div className="tabs">
-            <button className={filter === "all" ? "active" : ""} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All submissions</button>
-            <button className={filter === "pending" ? "active" : ""} aria-pressed={filter === "pending"} onClick={() => setFilter("pending")}>Pending only</button>
+            <button
+              className={filter === "all" ? "active" : ""}
+              aria-pressed={filter === "all"}
+              onClick={() => setFilter("all")}
+            >
+              All submissions
+            </button>
+            <button
+              className={filter === "pending" ? "active" : ""}
+              aria-pressed={filter === "pending"}
+              onClick={() => setFilter("pending")}
+            >
+              Pending only
+            </button>
           </div>
         </aside>
-      <div className="panel">
-        <ErrorBox error={error || a.err} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={filter === "pending" ? awaitingReview : submissions}
-            columns={[
-              { title: "Patient", key: "patient_name" },
-              {
-                title: "Invoice",
-                render: (r) => (
-                  <Button
-                    variant="text"
-                    onClick={() => openInvoice(r.invoice_id)}
-                  >
-                    {r.invoice_no}
-                  </Button>
-                ),
-              },
-              { title: "Amount", render: (r) => money(r.amount_paise) },
-              {
-                title: "Transaction",
-                render: (r) => (
-                  <>
-                    {r.reference}
-                    <Copy value={r.reference} />
-                  </>
-                ),
-              },
-              { title: "Submitted", render: (r) => dateOnly(r.created_at) },
-              { title: "Status", render: (r) => <Status value={r.status} /> },
-              {
-                title: "Review",
-                render: (r) =>
-                  r.status === "pending" ? (
-                    <div className="row-actions">
-                      <Button write
-                        variant="small"
-                        onClick={() => {
-                          setSelected({ ...r, approved: true });
-                          setNote("");
-                        }}
-                      >
-                        Verify
-                      </Button>
-                      <Button write
-                        variant="text danger"
-                        onClick={() => {
-                          setSelected({ ...r, approved: false });
-                          setNote("");
-                        }}
-                      >
-                        Reject
-                      </Button>
-                    </div>
-                  ) : (
-                    r.review_note
+        <div className="panel">
+          <ErrorBox error={error || a.err} />
+          {loading ? (
+            <Loading />
+          ) : (
+            <Table
+              rows={filter === "pending" ? awaitingReview : submissions}
+              columns={[
+                { title: "Patient", key: "patient_name" },
+                {
+                  title: "Invoice",
+                  render: (r) => (
+                    <Button
+                      variant="text"
+                      onClick={() => openInvoice(r.invoice_id)}
+                    >
+                      {r.invoice_no}
+                    </Button>
                   ),
-              },
-            ]}
-          />
-        )}
-      </div>
+                },
+                { title: "Amount", render: (r) => money(r.amount_paise) },
+                {
+                  title: "Transaction",
+                  render: (r) => (
+                    <>
+                      {r.reference}
+                      <Copy value={r.reference} />
+                    </>
+                  ),
+                },
+                { title: "Submitted", render: (r) => dateOnly(r.created_at) },
+                { title: "Status", render: (r) => <Status value={r.status} /> },
+                {
+                  title: "Review",
+                  render: (r) =>
+                    r.status === "pending" ? (
+                      <div className="row-actions">
+                        <Button
+                          write
+                          variant="small"
+                          onClick={() => {
+                            setSelected({ ...r, approved: true });
+                            setNote("");
+                          }}
+                        >
+                          Verify
+                        </Button>
+                        <Button
+                          write
+                          variant="text danger"
+                          onClick={() => {
+                            setSelected({ ...r, approved: false });
+                            setNote("");
+                          }}
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      r.review_note
+                    ),
+                },
+              ]}
+            />
+          )}
+        </div>
       </div>
       {selected && (
         <Modal
@@ -583,7 +618,9 @@ export function DoctorCRM({
                         Number(data.doctor?.consultation_fee_paise || 0) / 100
                       }
                     />
-                    <Button write busy={a.busy}>Update fee</Button>
+                    <Button write busy={a.busy}>
+                      Update fee
+                    </Button>
                   </div>
                   <p className="muted">
                     Previously issued bills keep their saved prices.
@@ -707,7 +744,8 @@ export function AlertsPage({ version, refresh, notify, user }) {
               <h3>{r.title}</h3>
               <p>{r.detail || r.message}</p>
               {r.created_at && !r.read_at && (
-                <Button write
+                <Button
+                  write
                   variant="text"
                   onClick={async () => {
                     try {
@@ -739,368 +777,24 @@ export function AlertsPage({ version, refresh, notify, user }) {
     </>
   );
 }
-export function Purchases({
-  user,
+export function Purchases(props) {
+  return <Ledger {...props} Form={PurchaseForm} />;
+}
+export function PurchaseForm(props) {
+  return <StockEntry {...props} upload={upload} />;
+}
+export function PharmacyOrders({
   catalog,
   version,
   refresh,
   notify,
-  navigate,
+  openInvoice,
 }) {
-  const { data, error, loading } = useLoad("/purchases", version),
-    [form, setForm] = useState(false),
-    [payment, setPayment] = useState(null);
-  const a = useActions(refresh, notify);
-  return (
-    <>
-      <PageHead
-        title="Purchase bills & supplier dues"
-        description="Every stock receipt links to an invoice, supplier, batch, expiry and cost."
-        action={
-          ["owner", "pharmacy", "inventory"].includes(user.role) && (
-            <Button write onClick={() => setForm(true)}>
-              <Plus size={16} />
-              Receive against bill
-            </Button>
-          )
-        }
-      />
-      <div className="stat-grid three">
-        <Stat title="Purchase bills" value={data?.length || 0} />
-        <Stat
-          title="Outstanding suppliers"
-          value={money(
-            (data || []).reduce((s, b) => s + Number(b.balance_paise), 0),
-          )}
-          icon={IndianRupee}
-          tone="featured"
-        />
-        <Stat
-          title="Overdue bills"
-          value={
-            (data || []).filter(
-              (b) => b.due_date < today() && Number(b.balance_paise) > 0,
-            ).length
-          }
-          icon={Clock}
-        />
-      </div>
-      <div className="panel">
-        <ErrorBox error={error || a.err} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={data || []}
-            columns={[
-              {
-                title: "Supplier / bill",
-                render: (b) => (
-                  <div>
-                    <strong>{b.supplier_name}</strong>
-                    <small>
-                      {b.bill_number} · {dateOnly(b.bill_date)}
-                    </small>
-                  </div>
-                ),
-              },
-              {
-                title: "Batches",
-                render: (b) => (
-                  <details>
-                    <summary>{b.lines.length} line(s)</summary>
-                    {b.lines.map((l) => (
-                      <p key={l.id}>
-                        {l.name} · {l.batch_no} · {l.quantity} units · expires{" "}
-                        {dateOnly(l.expires_on)} · cost{" "}
-                        {money(l.cost_price_paise)} · sale{" "}
-                        {money(l.selling_price_paise)}
-                      </p>
-                    ))}
-                  </details>
-                ),
-              },
-              { title: "Due", render: (b) => dateOnly(b.due_date) },
-              {
-                title: "Bill / balance",
-                render: (b) => (
-                  <div>
-                    {money(b.total_paise)}
-                    <small>{money(b.balance_paise)} outstanding</small>
-                  </div>
-                ),
-              },
-              {
-                title: "Document",
-                render: (b) => (
-                  <a
-                    className="text-link"
-                    href={API + "/documents/" + b.document_id}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Supplier invoice ↗
-                  </a>
-                ),
-              },
-              {
-                title: "Action",
-                render: (b) =>
-                  ["owner", "accountant"].includes(user.role) &&
-                  Number(b.balance_paise) > 0 && (
-                    <Button write variant="small" onClick={() => setPayment(b)}>
-                      Record payment
-                    </Button>
-                  ),
-              },
-            ]}
-          />
-        )}
-      </div>
-      {form && (
-        <PurchaseForm
-          catalog={catalog}
-          onClose={() => setForm(false)}
-          onSaved={() => {
-            refresh();
-            notify("Supplier bill saved and stock received.");
-          }}
-        />
-      )}
-      {payment && (
-        <Modal
-          title={"Pay supplier · " + payment.bill_number}
-          onClose={() => setPayment(null)}
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const ok = await a.run(
-                () =>
-                  api("/purchases/" + payment.id + "/payments", {
-                    method: "POST",
-                    body: {
-                      amount_paise: paise(f.get("amount")),
-                      method: f.get("method"),
-                      reference: f.get("reference") || "",
-                      idempotency_key: crypto.randomUUID(),
-                    },
-                  }),
-                "Supplier payment recorded",
-              );
-              if (ok) setPayment(null);
-            }}
-          >
-            <Field
-              label="Amount paid (₹)"
-              type="number"
-              name="amount"
-              step="0.01"
-              min="0.01"
-              max={Number(payment.balance_paise) / 100}
-              defaultValue={Number(payment.balance_paise) / 100}
-              required
-            />
-            <Select
-              label="Payment method"
-              name="method"
-              items={["cash", "upi", "bank", "card"]}
-            />
-            <Field
-              label="Payment reference (required for non-cash)"
-              name="reference"
-            />
-            <label className="checkbox">
-              <input type="checkbox" required />
-              This payment has been completed.
-            </label>
-            <ErrorBox error={a.err} />
-            <Button busy={a.busy}>Record payment</Button>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
-export function PurchaseForm({ catalog, onClose, onSaved }) {
-  const [lines, setLines] = useState([
-    {
-      item_id: "",
-      batch_no: "",
-      expires_on: "",
-      quantity: 1,
-      cost: 0,
-      selling: 0,
-    },
-  ]);
-  const a = useActions(null, null);
-  const change = (n, k, v) =>
-    setLines((ls) => ls.map((l, i) => (i === n ? { ...l, [k]: v } : l)));
-  return (
-    <Modal title="Receive stock against a supplier bill" onClose={onClose} wide>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const ok = await a.run(async () => {
-            const doc = await upload(f.get("document"), "supplier_bill");
-            return api("/purchases", {
-              method: "POST",
-              body: {
-                supplier_id: Number(f.get("supplier_id")),
-                bill_number: f.get("bill_number"),
-                bill_date: f.get("bill_date"),
-                due_date: f.get("due_date"),
-                document_id: doc.id,
-                lines: lines.map((l) => ({
-                  item_id: Number(l.item_id),
-                  batch_no: l.batch_no,
-                  expires_on: l.expires_on,
-                  quantity: Number(l.quantity),
-                  cost_price_paise: paise(l.cost),
-                  selling_price_paise: paise(l.selling),
-                })),
-              },
-            });
-          });
-          if (ok) {
-            onSaved();
-            onClose();
-          }
-        }}
-      >
-        <div className="form-grid">
-          <Select
-            label="Supplier"
-            name="supplier_id"
-            items={catalog.suppliers}
-          />
-          <Field label="Supplier bill number" name="bill_number" required />
-          <Field
-            label="Bill date"
-            name="bill_date"
-            type="date"
-            max={today()}
-            required
-            defaultValue={today()}
-          />
-          <Field
-            label="Payment due date"
-            name="due_date"
-            type="date"
-            required
-            defaultValue={today()}
-          />
-        </div>
-        <Field label="Supplier bill (required PDF, PNG or JPEG, up to 2 MB)">
-          <input
-            name="document"
-            type="file"
-            accept="application/pdf,image/png,image/jpeg"
-            required
-          />
-        </Field>
-        {lines.map((l, n) => (
-          <fieldset className="purchase-line" key={n}>
-            <legend>Batch {n + 1}</legend>
-            <div className="form-grid">
-              <Select
-                label="Inventory item"
-                items={catalog.items.filter((i) => i.active)}
-                value={l.item_id}
-                onChange={(e) => change(n, "item_id", e.target.value)}
-              />
-              <Field
-                label="Batch number"
-                value={l.batch_no}
-                onChange={(e) => change(n, "batch_no", e.target.value)}
-                required
-              />
-              <Field
-                label="Expiry date"
-                type="date"
-                min={today()}
-                value={l.expires_on}
-                onChange={(e) => change(n, "expires_on", e.target.value)}
-                required
-              />
-              <Field
-                label="Quantity"
-                type="number"
-                min="1"
-                value={l.quantity}
-                onChange={(e) => change(n, "quantity", e.target.value)}
-                required
-              />
-              <Field
-                label="Purchase cost / unit (₹, inclusive)"
-                type="number"
-                min="0"
-                step="0.01"
-                value={l.cost}
-                onChange={(e) => change(n, "cost", e.target.value)}
-                required
-              />
-              <Field
-                label="Selling price / unit (₹, before tax)"
-                type="number"
-                min="0"
-                step="0.01"
-                value={l.selling}
-                onChange={(e) => change(n, "selling", e.target.value)}
-                required
-              />
-            </div>
-            {lines.length > 1 && (
-              <Button
-                type="button"
-                variant="text danger"
-                onClick={() => setLines((ls) => ls.filter((_, i) => i !== n))}
-              >
-                Remove line
-              </Button>
-            )}
-          </fieldset>
-        ))}
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() =>
-            setLines([
-              ...lines,
-              {
-                item_id: "",
-                batch_no: "",
-                expires_on: "",
-                quantity: 1,
-                cost: 0,
-                selling: 0,
-              },
-            ])
-          }
-        >
-          Add batch line
-        </Button>
-        <p className="purchase-total">
-          Bill total{" "}
-          {money(
-            lines.reduce((s, l) => s + Number(l.quantity) * paise(l.cost), 0),
-          )}
-        </p>
-        <ErrorBox error={a.err} />
-        <label className="checkbox">
-          <input type="checkbox" required />
-          The supplier bill and the received batch details match.
-        </label>
-        <Button busy={a.busy}>Save bill & receive stock</Button>
-      </form>
-    </Modal>
-  );
-}
-export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
   const { data, error, loading } = useLoad("/pharmacy/orders", version),
-    [selected, setSelected] = useState(null);
+    [selected, setSelected] = useState(null),
+    [count, change] = useState(1),
+    [q, search] = useState(""),
+    [status, filter] = useState("");
   const a = useActions(refresh, notify);
   const next = (o) =>
     ({
@@ -1119,66 +813,114 @@ export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
         title="Pharmacy orders & delivery"
         description="Review prescriptions, allocate unexpired stock, collect payment, then dispatch."
       />
+      <div className="desk-tools">
+        <input
+          type="search"
+          style={{ maxWidth: 360 }}
+          value={q}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Order, patient, phone or medicine"
+        />
+        <select
+          aria-label="Order status"
+          value={status}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All orders</option>
+          {[...new Set((data || []).map((o) => o.status))].map((s) => (
+            <option key={s} value={s}>
+              {label(s)}
+            </option>
+          ))}
+        </select>
+      </div>
       <ErrorBox error={error || a.err} />
       {loading ? (
         <Loading />
       ) : (
         <div className="ops-order-grid">
-          {(data || []).map((o) => (
-            <article className="panel order-panel" key={o.id}>
-              <div className="row-between">
-                <span className="eyebrow">ORDER #{o.id}</span>
-                <Status value={o.status} />
-              </div>
-              <h3>{o.patient_name}</h3>
-              <p>
-                {o.phone} · {label(o.delivery_mode)}
-              </p>
-              {o.delivery_address && (
-                <p className="info-box">{o.delivery_address}</p>
-              )}
-              <Table
-                rows={o.items}
-                columns={[
-                  { title: "Medicine", key: "name" },
-                  { title: "Qty", key: "quantity" },
-                  { title: "Stock", key: "sellable_stock" },
-                ]}
-              />
-              {o.referral_note && <p>Referred by: {o.referral_note}</p>}
-              {o.prescription_document_id && (
-                <a
-                  className="text-link"
-                  href={API + "/documents/" + o.prescription_document_id}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open prescription ↗
-                </a>
-              )}
-              {o.invoice_id && (
-                <Button
-                  variant="text"
-                  onClick={() => openInvoice(o.invoice_id)}
-                >
-                  Invoice · {money(o.total_paise)} · {money(o.balance_paise)}{" "}
-                  due
-                </Button>
-              )}
-              <div className="form-actions">
-                {next(o).map((action) => (
-                  <Button write
-                    variant={action === "reject" ? "text danger" : "small"}
-                    key={action}
-                    onClick={() => setSelected({ ...o, action })}
+          {(data || [])
+            .filter(
+              (o) =>
+                (!status || status === o.status) &&
+                [o.id, o.patient_name, o.phone, ...o.items.map((i) => i.name)]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(q.toLowerCase()),
+            )
+            .map((o) => (
+              <article className="panel order-panel" key={o.id}>
+                <div className="row-between">
+                  <span className="eyebrow">ORDER #{o.id}</span>
+                  <Status value={o.status} />
+                </div>
+                <h3>{o.patient_name}</h3>
+                <p>
+                  {o.phone} · {label(o.delivery_mode)}
+                </p>
+                {o.delivery_address && (
+                  <p className="info-box">{o.delivery_address}</p>
+                )}
+                <Table
+                  empty="Prescription request · select medicines during review"
+                  rows={o.items}
+                  columns={[
+                    { title: "Medicine", key: "name" },
+                    { title: "Qty", key: "quantity" },
+                    { title: "Stock", key: "sellable_stock" },
+                  ]}
+                />
+                {o.referral_note && <p>Referred by: {o.referral_note}</p>}
+                {o.prescription_document_id && (
+                  <a
+                    className="text-link"
+                    href={API + "/documents/" + o.prescription_document_id}
+                    target="_blank"
+                    rel="noreferrer"
                   >
-                    {label(action)}
+                    Open prescription ↗
+                  </a>
+                )}
+                {o.invoice_id && (
+                  <Button
+                    variant="text"
+                    onClick={() => openInvoice(o.invoice_id)}
+                  >
+                    Invoice · {money(o.total_paise)} · {money(o.balance_paise)}{" "}
+                    due
                   </Button>
-                ))}
-              </div>
-              {o.tracking_reference && <p>Tracking: {o.tracking_reference}</p>}
-            </article>
-          ))}
+                )}
+                <div className="form-actions">
+                  {next(o).map((action) => (
+                    <Button
+                      write
+                      variant={action === "reject" ? "text danger" : "small"}
+                      key={action}
+                      onClick={() => {
+                        change(1);
+                        setSelected({ ...o, action });
+                      }}
+                    >
+                      {label(action)}
+                    </Button>
+                  ))}
+                </div>
+                {o.events?.length > 0 && (
+                  <details>
+                    <summary>Order history</summary>
+                    {o.events.map((e, n) => (
+                      <p key={n}>
+                        {label(e.status)} · {e.by} · {dateOnly(e.at)}{" "}
+                        {time(e.at)}
+                      </p>
+                    ))}
+                  </details>
+                )}
+                {o.tracking_reference && (
+                  <p>Tracking: {o.tracking_reference}</p>
+                )}
+              </article>
+            ))}
           {!data?.length && (
             <Empty
               title="No pharmacy orders yet"
@@ -1202,6 +944,15 @@ export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
                     method: "POST",
                     body: {
                       action: selected.action,
+                      fill:
+                        selected.action === "accept" && !selected.items.length
+                          ? f
+                              .getAll("medicine")
+                              .map((x, n) => ({
+                                item_id: Number(x),
+                                quantity: Number(f.getAll("qty")[n]),
+                              }))
+                          : undefined,
                       note: f.get("note"),
                       prescription_verified: f.get("verified") === "on",
                       tracking_reference: f.get("tracking") || "",
@@ -1215,6 +966,61 @@ export function PharmacyOrders({ version, refresh, notify, openInvoice }) {
             <p>
               {selected.patient_name} · {label(selected.delivery_mode)}
             </p>
+            {selected.action === "accept" && !selected.items.length && (
+              <>
+                <p>
+                  Enter the medicines and quantities verified against the
+                  uploaded prescription.
+                </p>
+                {Array.from({ length: count }, (_, i) => (
+                  <div className="form-grid" key={i}>
+                    <Field label="Medicine">
+                      <select required name="medicine">
+                        <option value="">Choose medicine</option>
+                        {catalog.items
+                          .filter(
+                            (m) =>
+                              m.active &&
+                              m.kind === "medicine" &&
+                              (selected.delivery_mode !== "delivery" ||
+                                m.home_delivery),
+                          )
+                          .map((m) => (
+                            <option value={m.id} key={m.id}>
+                              {m.name} · {m.pack || m.unit} · {m.sku}
+                            </option>
+                          ))}
+                      </select>
+                    </Field>
+                    <Field
+                      type="number"
+                      name="qty"
+                      label="Quantity"
+                      min="1"
+                      max="100"
+                      defaultValue={1}
+                      required
+                    />
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="secondary small"
+                  onClick={() => change(count + 1)}
+                >
+                  Add medicine
+                </Button>
+                {count > 1 && (
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => change(count - 1)}
+                  >
+                    Remove last
+                  </Button>
+                )}
+              </>
+            )}
             {selected.action === "accept" &&
               selected.prescription_document_id && (
                 <label className="checkbox">
@@ -1407,48 +1213,56 @@ export function LabExchange({
               },
             ]}
           />
-          {canWrite && <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const ok = await a.run(
-                () =>
-                  api("/lab-orders/" + selected.id + "/sample-events", {
-                    method: "POST",
-                    body: { event: f.get("event"), notes: f.get("notes") },
-                  }),
-                "Sample event recorded",
-              );
-              if (ok)
-                setEvents(
-                  await api("/lab-orders/" + selected.id + "/sample-events"),
+          {canWrite && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const ok = await a.run(
+                  () =>
+                    api("/lab-orders/" + selected.id + "/sample-events", {
+                      method: "POST",
+                      body: { event: f.get("event"), notes: f.get("notes") },
+                    }),
+                  "Sample event recorded",
                 );
-            }}
-          >
-            <Select
-              label="Handover event"
-              name="event"
-              items={[
-                "received",
-                "dispatched",
-                "rejected",
-                "recollection_requested",
-                "partner_report_received",
-              ]}
-            />
-            <Field label="Tracking / temperature / transport / handover notes">
-              <textarea name="notes" minLength={3} required />
-            </Field>
-            <ErrorBox error={a.err} />
-            <Button busy={a.busy}>Add to sample ledger</Button>
-          </form>}
+                if (ok)
+                  setEvents(
+                    await api("/lab-orders/" + selected.id + "/sample-events"),
+                  );
+              }}
+            >
+              <Select
+                label="Handover event"
+                name="event"
+                items={[
+                  "received",
+                  "dispatched",
+                  "rejected",
+                  "recollection_requested",
+                  "partner_report_received",
+                ]}
+              />
+              <Field label="Tracking / temperature / transport / handover notes">
+                <textarea name="notes" minLength={3} required />
+              </Field>
+              <ErrorBox error={a.err} />
+              <Button busy={a.busy}>Add to sample ledger</Button>
+            </form>
+          )}
         </Modal>
       )}
     </>
   );
 }
 export function RefreshmentProductForm({ record, onClose, onSaved }) {
-  return <OpsCatalogEditor editor={{ type: "refreshments", record }} onClose={onClose} onSaved={onSaved} />;
+  return (
+    <OpsCatalogEditor
+      editor={{ type: "refreshments", record }}
+      onClose={onClose}
+      onSaved={onSaved}
+    />
+  );
 }
 
 function RefreshmentInventory({ version, refresh, notify }) {
@@ -1465,15 +1279,34 @@ function RefreshmentInventory({ version, refresh, notify }) {
     <>
       <PageHead
         title="Refreshment inventory"
-        action={<Button onClick={() => setEditor({})}><Plus size={16} /> Add product</Button>}
+        action={
+          <Button onClick={() => setEditor({})}>
+            <Plus size={16} /> Add product
+          </Button>
+        }
       />
-      <form className="refreshment-report-period" onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        setPeriod({ from: fields.get("from"), to: fields.get("to") });
-      }}>
-        <Field label="Sales from (IST)" name="from" type="date" defaultValue={period.from} required />
-        <Field label="Sales through (IST)" name="to" type="date" defaultValue={period.to} required />
+      <form
+        className="refreshment-report-period"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          setPeriod({ from: fields.get("from"), to: fields.get("to") });
+        }}
+      >
+        <Field
+          label="Sales from (IST)"
+          name="from"
+          type="date"
+          defaultValue={period.from}
+          required
+        />
+        <Field
+          label="Sales through (IST)"
+          name="to"
+          type="date"
+          defaultValue={period.to}
+          required
+        />
         <Button variant="secondary">Apply dates</Button>
       </form>
       <ErrorBox error={error} />
@@ -1481,50 +1314,134 @@ function RefreshmentInventory({ version, refresh, notify }) {
       {data && (
         <>
           <div className="stat-grid refreshment-report-stats">
-            <Stat title="Stock on hand" value={data.stock_on_hand} detail="Units across active products" />
-            <Stat title="Units sold" value={data.units_sold} detail={data.sale_count + " recorded sales"} />
-            <Stat title="Gross sales" value={money(data.gross_sales_paise)} detail="Recorded sales value" />
-            <Stat title="Net collections" value={money(data.collected_paise - data.refunded_paise)}
-              detail={money(data.refunded_paise) + " refunded"} />
+            <Stat
+              title="Stock on hand"
+              value={data.stock_on_hand}
+              detail="Units across active products"
+            />
+            <Stat
+              title="Units sold"
+              value={data.units_sold}
+              detail={data.sale_count + " recorded sales"}
+            />
+            <Stat
+              title="Gross sales"
+              value={money(data.gross_sales_paise)}
+              detail="Recorded sales value"
+            />
+            <Stat
+              title="Net collections"
+              value={money(data.collected_paise - data.refunded_paise)}
+              detail={money(data.refunded_paise) + " refunded"}
+            />
           </div>
-          <section className="panel refreshment-stock-panel" aria-label="Product inventory">
+          <section
+            className="panel refreshment-stock-panel"
+            aria-label="Product inventory"
+          >
+            <Restock
+              products={data.products}
+              version={version}
+              refresh={refresh}
+              notify={notify}
+            />
             <Table
               rows={data.products}
               empty="No refreshment products"
               columns={[
-                { title: "Product", render: (row) => (
-                  <div className="refreshment-stock-name">
-                    {row.image_url && <img src={row.image_url} alt={row.name} loading="lazy" />}
-                    <div><strong>{row.name}</strong>{!row.active && <small>Archived</small>}</div>
-                  </div>
-                ) },
+                {
+                  title: "Product",
+                  render: (row) => (
+                    <div className="refreshment-stock-name">
+                      {row.image_url && (
+                        <img
+                          src={row.image_url}
+                          alt={row.name}
+                          loading="lazy"
+                        />
+                      )}
+                      <div>
+                        <strong>{row.name}</strong>
+                        {!row.active && <small>Archived</small>}
+                      </div>
+                    </div>
+                  ),
+                },
                 { title: "Price", render: (row) => money(row.price_paise) },
                 { title: "In stock", key: "stock" },
                 { title: "Units sold", key: "units_sold" },
-                { title: "Edit", render: (row) => (
-                  <Button variant="secondary small" aria-label={"Edit " + row.name}
-                    onClick={() => setEditor({ record: row })}>Edit</Button>
-                ) },
+                {
+                  title: "Edit",
+                  render: (row) => (
+                    <Button
+                      variant="secondary small"
+                      aria-label={"Edit " + row.name}
+                      onClick={() => setEditor({ record: row })}
+                    >
+                      Edit
+                    </Button>
+                  ),
+                },
               ]}
             />
           </section>
         </>
       )}
-      {editor && <RefreshmentProductForm record={editor.record} onClose={() => setEditor(null)}
-        onSaved={(message) => { refresh(); notify(message); }} />}
+      {editor && (
+        <RefreshmentProductForm
+          record={editor.record}
+          onClose={() => setEditor(null)}
+          onSaved={(message) => {
+            refresh();
+            notify(message);
+          }}
+        />
+      )}
     </>
   );
 }
 
 export function Refreshments(props) {
-  return props.user.role === "owner"
-    ? <RefreshmentInventory {...props} />
-    : <RefreshmentCounter {...props} />;
+  const [sales, show] = useState(false);
+  const owner = props.user.role === "owner";
+  return (
+    <>
+      {pageAllowed(props.user, "billing", "read") && (
+        <div className="tabs desk-tabs">
+          <button
+            className={!sales ? "active" : ""}
+            onClick={() => show(false)}
+          >
+            {owner ? "Products & stock" : "Counter"}
+          </button>
+          <button className={sales ? "active" : ""} onClick={() => show(true)}>
+            Sales history
+          </button>
+        </div>
+      )}
+      <div hidden={sales}>
+        {owner ? (
+          <RefreshmentInventory {...props} />
+        ) : (
+          <RefreshmentCounter {...props} />
+        )}
+      </div>
+      {sales && <Sales {...props} kind="refreshment" />}
+    </>
+  );
 }
-
-function RefreshmentCounter({ canWrite, version, refresh, notify, openInvoice }) {
+function RefreshmentCounter({
+  canWrite,
+  version,
+  refresh,
+  notify,
+  openInvoice,
+}) {
   const { data, error, loading } = useLoad("/refreshments", version);
   const [cart, setCart] = useState({});
+  const [cash, cashIn] = useState(""),
+    [last, receipt] = useState(null),
+    [group, category] = useState("");
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("cash");
   const [reference, setReference] = useState("");
@@ -1534,22 +1451,49 @@ function RefreshmentCounter({ canWrite, version, refresh, notify, openInvoice })
   const checkout = useRef(null);
   const a = useActions(refresh, notify);
   const products = Array.isArray(data) ? data : [];
-  const visible = products.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = products.filter(
+    (item) =>
+      (!group || group === item.category) &&
+      [item.name, item.barcode, item.category]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   const selected = products.filter((item) => Number(cart[item.id]) > 0);
   const units = selected.reduce((sum, item) => sum + cart[item.id], 0);
-  const total = selected.reduce((sum, item) => sum + Number(item.price_paise) * cart[item.id], 0);
-  const stockChanged = Object.values(cart).filter((qty) => qty > 0).length !== selected.length || selected.some((item) => cart[item.id] > Number(item.stock));
+  const total = selected.reduce(
+    (sum, item) => sum + Number(item.price_paise) * cart[item.id],
+    0,
+  );
+  const stockChanged =
+    Object.values(cart).filter((qty) => qty > 0).length !== selected.length ||
+    selected.some((item) => cart[item.id] > Number(item.stock));
   const changeQuantity = (item, quantity) => {
     if (!canWrite) return;
     const desired = Number(quantity);
-    const amount = Math.min(Math.max(0, Number.isFinite(desired) ? Math.trunc(desired) : 0), Math.max(0, Number(item.stock)), 100);
-    if (desired > Number(item.stock)) { notify?.(`Only ${item.stock} units of ${item.name} are available.`, "error"); }
+    const amount = Math.min(
+      Math.max(0, Number.isFinite(desired) ? Math.trunc(desired) : 0),
+      Math.max(0, Number(item.stock)),
+      100,
+    );
+    if (desired > Number(item.stock)) {
+      notify?.(
+        `Only ${item.stock} units of ${item.name} are available.`,
+        "error",
+      );
+    }
     setCart((current) => ({ ...current, [item.id]: amount }));
   };
   const addItem = (item) => {
     if (!canWrite) return;
-    if (Number(item.stock) < 1) { notify?.(`${item.name} is out of stock.`, "error"); return; }
-    if (Number(cart[item.id] || 0) >= Number(item.stock)) { notify?.(`Maximum available stock reached for ${item.name}.`, "error"); return; }
+    if (Number(item.stock) < 1) {
+      notify?.(`${item.name} is out of stock.`, "error");
+      return;
+    }
+    if (Number(cart[item.id] || 0) >= Number(item.stock)) {
+      notify?.(`Maximum available stock reached for ${item.name}.`, "error");
+      return;
+    }
     changeQuantity(item, Number(cart[item.id] || 0) + 1);
     setMessage(`${item.name} added to the bill`);
   };
@@ -1560,85 +1504,394 @@ function RefreshmentCounter({ canWrite, version, refresh, notify, openInvoice })
     const item = products.find((entry) => String(entry.id) === id);
     if (item) addItem(item);
   };
-  const resetBill = () => { setCart({}); setMethod("cash"); setReference(""); setMessage(""); };
+  const resetBill = () => {
+    cashIn("");
+    setCart({});
+    setMethod("cash");
+    setReference("");
+    setMessage("");
+  };
   return (
     <>
-      <PageHead title="Refreshment counter" description="Select a product or drag it into the bill. Product inventory is managed by the clinic administrator." />
+      <PageHead
+        title="Refreshment counter"
+        action={
+          last && (
+            <Button
+              variant="secondary small"
+              onClick={() => openInvoice(last.id)}
+            >
+              Last bill · {money(last.total_paise)}
+            </Button>
+          )
+        }
+      />
       <ErrorBox error={error} />
       <div className="refreshment-layout refreshment-pos">
-        <section className="refreshment-shelf" aria-label="Available refreshments">
+        <section
+          className="refreshment-shelf"
+          aria-label="Available refreshments"
+        >
           <div className="pos-shelf-header">
-            <div><span className="pos-eyebrow">COUNTER CATALOG</span><h2>Choose refreshments</h2><p>Click Add to bill or drag a product onto the billing panel.</p></div>
-            <span className="pos-count">{products.length} products</span>
+            <select
+              aria-label="Product category"
+              value={group}
+              onChange={(e) => category(e.target.value)}
+            >
+              <option value="">All products</option>
+              {[
+                ...new Set(products.map((i) => i.category).filter(Boolean)),
+              ].map((g) => (
+                <option key={g}>{g}</option>
+              ))}
+            </select>
+            <span className="pos-count">{visible.length} products</span>
           </div>
-          <label className="pos-product-search"><span className="sr-only">Search refreshments</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search drinks, water, coffee…" /></label>
+          <label className="pos-product-search">
+            <span className="sr-only">Search refreshments</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search or scan barcode"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  const match = products.find(
+                    (p) => p.barcode && p.barcode === query.trim(),
+                  );
+                  if (match) {
+                    addItem(match);
+                    setQuery("");
+                  }
+                }
+              }}
+            />
+          </label>
           {loading && <Loading />}
           <div className="refreshment-grid">
             {visible.map((item) => (
-              <article className={"panel refreshment-product pos-product " + (Number(item.stock) < 1 ? "pos-sold-out" : "")} key={item.id}
+              <article
+                className={
+                  "panel refreshment-product pos-product " +
+                  (Number(item.stock) < 1 ? "pos-sold-out" : "")
+                }
+                key={item.id}
                 draggable={canWrite && Number(item.stock) > 0}
-                onDragStart={(event) => { event.dataTransfer.setData("text/plain", String(item.id)); event.dataTransfer.effectAllowed = "copy"; }}>
-                <div className="refreshment-photo">{item.image_url ? <img src={item.image_url} alt={item.name} loading="lazy" /> : <Package size={28} />}</div>
+                onDragStart={(event) => {
+                  event.dataTransfer.setData("text/plain", String(item.id));
+                  event.dataTransfer.effectAllowed = "copy";
+                }}
+              >
+                <div className="refreshment-photo">
+                  {item.image_url ? (
+                    <img src={item.image_url} alt={item.name} loading="lazy" />
+                  ) : (
+                    <Package size={28} />
+                  )}
+                </div>
                 <div className="refreshment-product-body">
                   <h3>{item.name}</h3>
-                  <div className="refreshment-product-meta"><strong>{money(item.price_paise)}</strong><small>{Number(item.stock) > 0 ? `${item.stock} available` : "Out of stock"}</small></div>
-                  {canWrite && <button type="button" className="pos-add-btn" disabled={Number(item.stock) < 1 || cart[item.id] >= Math.min(100, item.stock)} onClick={() => addItem(item)}><Plus size={15} /> Add to bill</button>}
+                  <div className="refreshment-product-meta">
+                    <strong>{money(item.price_paise)}</strong>
+                    <small>
+                      {Number(item.stock) > 0
+                        ? `${item.stock} available`
+                        : "Out of stock"}
+                    </small>
+                  </div>
+                  {canWrite && (
+                    <button
+                      type="button"
+                      className="pos-add-btn"
+                      disabled={
+                        Number(item.stock) < 1 ||
+                        cart[item.id] >= Math.min(100, item.stock)
+                      }
+                      onClick={() => addItem(item)}
+                    >
+                      <Plus size={15} /> Add to bill
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
           </div>
-          {!loading && !visible.length && <Empty title={products.length ? "No matching refreshments" : "No refreshments available"} text={products.length ? "Try searching for another item." : "Ask the administrator to add items and stock."} />}
+          {!loading && !visible.length && (
+            <Empty
+              title={
+                products.length
+                  ? "No matching refreshments"
+                  : "No refreshments available"
+              }
+              text={
+                products.length
+                  ? "Try searching for another item."
+                  : "Ask the administrator to add items and stock."
+              }
+            />
+          )}
         </section>
-        {canWrite && <form className={"panel refreshment-checkout pos-bill " + (dragging ? "pos-drop-active" : "")}
-          aria-label="Current bill" ref={checkout} tabIndex={-1}
-          onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDragging(true); }}
-          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
-          onDrop={addDropped}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!selected.length || stockChanged || a.busy) return;
-            if (total > 0 && method === "upi" && !reference.trim()) { notify?.("Enter the received UPI transaction reference before checkout.", "error"); return; }
-            setConfirm({ total, sale: {
-              items: selected.map((item) => ({ id: item.id, quantity: cart[item.id] })),
-              method: total ? method : "cash",
-              reference: total && method === "upi" ? reference.trim() : "",
-              idempotency_key: crypto.randomUUID(), expected_total_paise: total,
-            }});
-          }}>
-          <div className="pos-bill-top"><span className="pos-eyebrow">LIVE BILLING</span><span className="pos-live-dot">New sale</span></div>
-          <div className="refreshment-sale-heading"><h2>Current bill</h2><strong>{money(total)}</strong></div>
-          <p className="refreshment-sale-count">{units ? `${units} item${units === 1 ? "" : "s"} in this bill` : "Ready for your next customer"}</p>
-          {message && <p className="pos-inline-success" role="status">{message}</p>}
-          {selected.length ? <ul className="refreshment-sale-lines pos-lines">{selected.map((item) => <li key={item.id}>
-            <div className="pos-line-main"><strong>{item.name}</strong><small>{money(item.price_paise)} each</small></div>
-            <div className="pos-stepper"><button type="button" aria-label={`Remove one ${item.name}`} onClick={() => changeQuantity(item, cart[item.id] - 1)}>−</button><input aria-label={`${item.name} quantity`} type="number" min="0" max={Math.min(100, item.stock)} value={cart[item.id]} onChange={(e) => changeQuantity(item, e.target.value)} /><button type="button" aria-label={`Add one ${item.name}`} disabled={cart[item.id] >= Math.min(100, item.stock)} onClick={() => addItem(item)}>+</button></div>
-            <strong className="pos-line-total">{money(Number(item.price_paise) * cart[item.id])}</strong>
-            <button className="pos-remove" type="button" aria-label={`Remove ${item.name} from bill`} onClick={() => changeQuantity(item, 0)}>×</button>
-          </li>)}</ul> : <div className="pos-drop-hint"><Package size={30} /><strong>Drop products here</strong><span>Drag items from the left or use Add to bill</span></div>}
-          {stockChanged && <ErrorBox error="Inventory has changed. Adjust your bill before checkout." />}
-          {selected.length > 0 && <div className="pos-payment">
-            <div className="pos-total-row"><span>Subtotal</span><strong>{money(total)}</strong></div>
-            <div className="pos-total-row pos-grand-total"><span>Amount payable</span><strong>{money(total)}</strong></div>
-            <span className="pos-payment-label">Payment received through</span>
-            <div className="pos-methods" role="group" aria-label="Payment method">
-              <button type="button" className={method === "cash" ? "active" : ""} aria-pressed={method === "cash"} onClick={() => { setMethod("cash"); setReference(""); }}>Cash</button>
-              <button type="button" className={method === "upi" ? "active" : ""} aria-pressed={method === "upi"} onClick={() => setMethod("upi")}>UPI</button>
+        {canWrite && (
+          <form
+            className={
+              "panel refreshment-checkout pos-bill " +
+              (dragging ? "pos-drop-active" : "")
+            }
+            aria-label="Current bill"
+            ref={checkout}
+            tabIndex={-1}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+              setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setDragging(false);
+            }}
+            onDrop={addDropped}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!selected.length || stockChanged || a.busy) return;
+              if (total > 0 && method === "upi" && !reference.trim()) {
+                notify?.(
+                  "Enter the received UPI transaction reference before checkout.",
+                  "error",
+                );
+                return;
+              }
+              setConfirm({
+                total,
+                sale: {
+                  items: selected.map((item) => ({
+                    id: item.id,
+                    quantity: cart[item.id],
+                  })),
+                  method: total ? method : "cash",
+                  reference: total && method === "upi" ? reference.trim() : "",
+                  idempotency_key: crypto.randomUUID(),
+                  expected_total_paise: total,
+                },
+              });
+            }}
+          >
+            <div className="refreshment-sale-heading">
+              <h2>Current bill</h2>
+              <strong>{money(total)}</strong>
             </div>
-            {method === "upi" && <label className="pos-reference">UPI payment reference<input value={reference} maxLength={100} required placeholder="Enter successful UPI transaction ID" onChange={(e) => setReference(e.target.value)} /></label>}
-            <p className="pos-payment-note">Verify that the payment was received before proceeding. Checkout records the sale and updates stock through the server.</p>
-          </div>}
-          <div className="refreshment-sale-actions pos-actions"><Button disabled={!selected.length || stockChanged || a.busy} busy={a.busy}>Proceed to checkout</Button><Button type="button" variant="secondary" disabled={!units || a.busy} onClick={resetBill}>Clear bill</Button></div>
-        </form>}
+            <p className="refreshment-sale-count">
+              {units
+                ? `${units} item${units === 1 ? "" : "s"} in this bill`
+                : "Ready for your next customer"}
+            </p>
+            {message && (
+              <p className="pos-inline-success" role="status">
+                {message}
+              </p>
+            )}
+            {selected.length ? (
+              <ul className="refreshment-sale-lines pos-lines">
+                {selected.map((item) => (
+                  <li key={item.id}>
+                    <div className="pos-line-main">
+                      <strong>{item.name}</strong>
+                      <small>{money(item.price_paise)} each</small>
+                    </div>
+                    <div className="pos-stepper">
+                      <button
+                        type="button"
+                        aria-label={`Remove one ${item.name}`}
+                        onClick={() => changeQuantity(item, cart[item.id] - 1)}
+                      >
+                        −
+                      </button>
+                      <input
+                        aria-label={`${item.name} quantity`}
+                        type="number"
+                        min="0"
+                        max={Math.min(100, item.stock)}
+                        value={cart[item.id]}
+                        onChange={(e) => changeQuantity(item, e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Add one ${item.name}`}
+                        disabled={cart[item.id] >= Math.min(100, item.stock)}
+                        onClick={() => addItem(item)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <strong className="pos-line-total">
+                      {money(Number(item.price_paise) * cart[item.id])}
+                    </strong>
+                    <button
+                      className="pos-remove"
+                      type="button"
+                      aria-label={`Remove ${item.name} from bill`}
+                      onClick={() => changeQuantity(item, 0)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="pos-drop-hint">
+                <Package size={30} />
+                <strong>Drop products here</strong>
+                <span>Drag items from the left or use Add to bill</span>
+              </div>
+            )}
+            {stockChanged && (
+              <ErrorBox error="Inventory has changed. Adjust your bill before checkout." />
+            )}
+            {selected.length > 0 && (
+              <div className="pos-payment">
+                <div className="pos-total-row pos-grand-total">
+                  <span>Amount payable</span>
+                  <strong>{money(total)}</strong>
+                </div>
+                <span className="pos-payment-label">
+                  Payment received through
+                </span>
+                <div
+                  className="pos-methods"
+                  role="group"
+                  aria-label="Payment method"
+                >
+                  <button
+                    type="button"
+                    className={method === "cash" ? "active" : ""}
+                    aria-pressed={method === "cash"}
+                    onClick={() => {
+                      setMethod("cash");
+                      setReference("");
+                    }}
+                  >
+                    Cash
+                  </button>
+                  <button
+                    type="button"
+                    className={method === "upi" ? "active" : ""}
+                    aria-pressed={method === "upi"}
+                    onClick={() => setMethod("upi")}
+                  >
+                    UPI
+                  </button>
+                </div>
+                {method === "cash" && (
+                  <label className="pos-reference">
+                    Cash received (optional)
+                    <input
+                      type="number"
+                      step=".01"
+                      min={total / 100}
+                      value={cash}
+                      onChange={(e) => cashIn(e.target.value)}
+                      placeholder="Exact amount"
+                    />
+                    {cash && (
+                      <span>
+                        Change {money(Math.max(0, paise(cash) - total))}
+                      </span>
+                    )}
+                  </label>
+                )}
+                {method === "upi" && (
+                  <label className="pos-reference">
+                    UPI payment reference
+                    <input
+                      value={reference}
+                      maxLength={100}
+                      required
+                      placeholder="Enter successful UPI transaction ID"
+                      onChange={(e) => setReference(e.target.value)}
+                    />
+                  </label>
+                )}
+                <p className="pos-payment-note">
+                  Verify that the payment was received before proceeding.
+                  Checkout records the sale and updates stock through the
+                  server.
+                </p>
+              </div>
+            )}
+            <div className="refreshment-sale-actions pos-actions">
+              <Button
+                disabled={!selected.length || stockChanged || a.busy}
+                busy={a.busy}
+              >
+                Proceed to checkout
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!units || a.busy}
+                onClick={resetBill}
+              >
+                Clear bill
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
-      {canWrite && units > 0 && !confirm && <Button className="refreshment-mobile-review" type="button" onClick={() => { checkout.current?.scrollIntoView({ block: "center" }); checkout.current?.focus({ preventScroll: true }); }}>Bill · {money(total)}</Button>}
-      {confirm && <Confirm title={confirm.total ? `Confirm received payment of ${money(confirm.total)}?` : "Confirm complimentary sale?"} busy={a.busy} onClose={() => setConfirm(null)} onConfirm={async () => {
-        const result = await a.run(async () => {
-          try { return await api("/refreshments/sales", { method: "POST", body: confirm.sale }); }
-          catch (error) { if (error.status === 409) { setConfirm(null); refresh(); } throw error; }
-        }, "Sale saved successfully. Stock updated. Ready for the next customer.");
-        if (result?.id) { resetBill(); setConfirm(null); /* Keep the billing page ready for another customer. */ }
-        else if (result) { notify?.("The server did not return a sale ID. Please verify the sale before trying again.", "error"); setConfirm(null); }
-      }}>Confirm the payment has been received. The server will save this transaction and deduct inventory; the bill will clear after a successful response.</Confirm>}
+      {canWrite && units > 0 && !confirm && (
+        <Button
+          className="refreshment-mobile-review"
+          type="button"
+          onClick={() => {
+            checkout.current?.scrollIntoView({ block: "center" });
+            checkout.current?.focus({ preventScroll: true });
+          }}
+        >
+          Bill · {money(total)}
+        </Button>
+      )}
+      {confirm && (
+        <Confirm
+          title={
+            confirm.total
+              ? `Confirm received payment of ${money(confirm.total)}?`
+              : "Confirm complimentary sale?"
+          }
+          busy={a.busy}
+          onClose={() => setConfirm(null)}
+          onConfirm={async () => {
+            const result = await a.run(async () => {
+              try {
+                return await api("/refreshments/sales", {
+                  method: "POST",
+                  body: confirm.sale,
+                });
+              } catch (error) {
+                if (error.status === 409) {
+                  setConfirm(null);
+                  refresh();
+                }
+                throw error;
+              }
+            }, "Sale saved successfully. Stock updated. Ready for the next customer.");
+            if (result?.id) {
+              resetBill();
+              setConfirm(null);
+              receipt(result);
+              setQuery("");
+            } else if (result) {
+              notify?.(
+                "The server did not return a sale ID. Please verify the sale before trying again.",
+                "error",
+              );
+              setConfirm(null);
+            }
+          }}
+        >
+          Confirm the payment has been received. The server will save this
+          transaction and deduct inventory; the bill will clear after a
+          successful response.
+        </Confirm>
+      )}
     </>
   );
 }
@@ -1756,9 +2009,15 @@ export function Insights({ version, refresh, notify }) {
                 <div className="panel-heading">
                   <h3>Service collections</h3>
                 </div>
-                <PieChart title="Gross collections by service"
-                  items={data.sales.map((row) => ({ label: label(row.kind), value: Number(row.collected_paise) }))}
-                  format={money} note="Received payments before refunds." />
+                <PieChart
+                  title="Gross collections by service"
+                  items={data.sales.map((row) => ({
+                    label: label(row.kind),
+                    value: Number(row.collected_paise),
+                  }))}
+                  format={money}
+                  note="Received payments before refunds."
+                />
                 <Table
                   rows={data.sales}
                   columns={[
@@ -1841,60 +2100,68 @@ export function Insights({ version, refresh, notify }) {
           </>
         )
       )}
-      {expense && <ExpenseForm onClose={() => setExpense(false)} onSaved={(message) => { refresh(); notify(message); }} />}
+      {expense && (
+        <ExpenseForm
+          onClose={() => setExpense(false)}
+          onSaved={(message) => {
+            refresh();
+            notify(message);
+          }}
+        />
+      )}
     </>
   );
 }
 export function ExpenseForm({ onClose, onSaved }) {
   const a = useActions();
   return (
-        <Modal title="Record clinic expense" onClose={onClose}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const ok = await a.run(
-                () =>
-                  api("/ops/expenses", {
-                    method: "POST",
-                    body: {
-                      category: f.get("category"),
-                      description: f.get("description"),
-                      amount_paise: paise(f.get("amount")),
-                      expense_date: f.get("date"),
-                      reference: f.get("reference"),
-                    },
-                  }),
-                "Expense recorded",
-              );
-              if (ok) {
-                onSaved("Expense recorded");
-                onClose();
-              }
-            }}
-          >
-            <Field label="Category" name="category" required />
-            <Field label="Description" name="description" required />
-            <Field
-              label="Amount (₹)"
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              required
-            />
-            <Field
-              label="Expense date"
-              name="date"
-              type="date"
-              defaultValue={today()}
-              required
-            />
-            <Field label="Reference" name="reference" />
-            <ErrorBox error={a.err} />
-            <Button busy={a.busy}>Save expense</Button>
-          </form>
-        </Modal>
+    <Modal title="Record clinic expense" onClose={onClose}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const ok = await a.run(
+            () =>
+              api("/ops/expenses", {
+                method: "POST",
+                body: {
+                  category: f.get("category"),
+                  description: f.get("description"),
+                  amount_paise: paise(f.get("amount")),
+                  expense_date: f.get("date"),
+                  reference: f.get("reference"),
+                },
+              }),
+            "Expense recorded",
+          );
+          if (ok) {
+            onSaved("Expense recorded");
+            onClose();
+          }
+        }}
+      >
+        <Field label="Category" name="category" required />
+        <Field label="Description" name="description" required />
+        <Field
+          label="Amount (₹)"
+          name="amount"
+          type="number"
+          min="0.01"
+          step="0.01"
+          required
+        />
+        <Field
+          label="Expense date"
+          name="date"
+          type="date"
+          defaultValue={today()}
+          required
+        />
+        <Field label="Reference" name="reference" />
+        <ErrorBox error={a.err} />
+        <Button busy={a.busy}>Save expense</Button>
+      </form>
+    </Modal>
   );
 }
 const setupFields = {
@@ -1911,6 +2178,9 @@ const setupFields = {
     ["name", "Product name"],
     ["price_paise", "Price (₹)", "money"],
     ["stock", "Stock quantity", "number"],
+    ["barcode", "Barcode"],
+    ["category", "Category"],
+    ["reorder_level", "Reorder at", "number"],
     ["image_url", "Image URL (HTTPS, optional)"],
     ["active", "Active", "checkbox"],
   ],
@@ -2238,8 +2508,16 @@ export function OperationsSetup({ catalog, version, refresh, notify }) {
           />
         </div>
       )}
-      {editor && <OpsCatalogEditor editor={editor} onClose={() => setEditor(null)}
-        onSaved={(message) => { refresh(); notify(message); }} />}
+      {editor && (
+        <OpsCatalogEditor
+          editor={editor}
+          onClose={() => setEditor(null)}
+          onSaved={(message) => {
+            refresh();
+            notify(message);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -2247,81 +2525,98 @@ function OpsCatalogEditor({ editor, onClose, onSaved }) {
   const a = useActions();
   const isProduct = editor.type === "refreshments";
   return (
-        <Modal
-          title={isProduct ? (editor.record ? "Edit product" : "Add product") : (editor.record ? "Edit lab partner" : "Add lab partner")}
-          onClose={onClose}
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (a.busy) return;
-              const f = new FormData(e.currentTarget),
-                body = {};
-              for (const [k, , kind] of setupFields[editor.type])
-                body[k] =
-                  kind === "checkbox"
-                    ? f.get(k) === "on"
-                    : kind === "money"
-                      ? paise(f.get(k))
-                      : kind === "number"
-                        ? Number(f.get(k))
-                        : f.get(k) || "";
-              const ok = await a.run(
-                async () => {
-                  if (isProduct && editor.record) body.expected_stock = Number(editor.record.stock);
-                  const imageData = await readCatalogImage(f);
-                  if (imageData !== undefined) body.image_data = imageData;
-                  if (isProduct && (!editor.record || editor.record.image_url) && !imageData && !body.image_url)
-                    throw new Error("Add a product image before saving.");
-                  return api(
-                    "/ops/catalog/" +
-                      editor.type +
-                      (editor.record ? "/" + editor.record.id : ""),
-                    { method: editor.record ? "PUT" : "POST", body },
-                  );
-                },
-                "Catalog updated",
-              );
-              if (ok) {
-                onSaved(isProduct ? "Product saved" : "Lab partner saved");
-                onClose();
+    <Modal
+      title={
+        isProduct
+          ? editor.record
+            ? "Edit product"
+            : "Add product"
+          : editor.record
+            ? "Edit lab partner"
+            : "Add lab partner"
+      }
+      onClose={onClose}
+    >
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (a.busy) return;
+          const f = new FormData(e.currentTarget),
+            body = {};
+          for (const [k, , kind] of setupFields[editor.type])
+            body[k] =
+              kind === "checkbox"
+                ? f.get(k) === "on"
+                : kind === "money"
+                  ? paise(f.get(k))
+                  : kind === "number"
+                    ? Number(f.get(k))
+                    : f.get(k) || "";
+          const ok = await a.run(async () => {
+            if (isProduct && editor.record)
+              body.expected_stock = Number(editor.record.stock);
+            const imageData = await readCatalogImage(f);
+            if (imageData !== undefined) body.image_data = imageData;
+            if (
+              isProduct &&
+              (!editor.record || editor.record.image_url) &&
+              !imageData &&
+              !body.image_url
+            )
+              throw new Error("Add a product image before saving.");
+            return api(
+              "/ops/catalog/" +
+                editor.type +
+                (editor.record ? "/" + editor.record.id : ""),
+              { method: editor.record ? "PUT" : "POST", body },
+            );
+          }, "Catalog updated");
+          if (ok) {
+            onSaved(isProduct ? "Product saved" : "Lab partner saved");
+            onClose();
+          }
+        }}
+      >
+        {setupFields[editor.type].map(([key, title, kind]) =>
+          key === "image_url" ? (
+            <CatalogImageField
+              key={key}
+              initialUrl={editor.record?.image_url}
+              busy={a.busy}
+              required={
+                isProduct &&
+                (!editor.record || Boolean(editor.record.image_url))
               }
-            }}
-          >
-            {setupFields[editor.type].map(([key, title, kind]) =>
-              key === "image_url" ? (
-                <CatalogImageField key={key} initialUrl={editor.record?.image_url} busy={a.busy} required={isProduct && (!editor.record || Boolean(editor.record.image_url))} />
-              ) : kind === "checkbox" ? (
-                <label key={key} className="checkbox">
-                  <input
-                    type="checkbox"
-                    name={key}
-                    defaultChecked={editor.record?.[key] ?? true}
-                  />
-                  {title}
-                </label>
-              ) : (
-                <Field
-                  key={key}
-                  label={title}
-                  name={key}
-                  type={["money", "number"].includes(kind) ? "number" : "text"}
-                  min="0"
-                  step={kind === "money" ? "0.01" : "1"}
-                  required={["name", "phone", "stock", "price_paise"].includes(
-                    key,
-                  )}
-                  defaultValue={
-                    kind === "money"
-                      ? Number(editor.record?.[key] || 0) / 100
-                      : editor.record?.[key] ?? ""
-                  }
-                />
-              ),
-            )}
-            <ErrorBox error={a.err} />
-            <Button busy={a.busy}>Save</Button>
-          </form>
-        </Modal>
+            />
+          ) : kind === "checkbox" ? (
+            <label key={key} className="checkbox">
+              <input
+                type="checkbox"
+                name={key}
+                defaultChecked={editor.record?.[key] ?? true}
+              />
+              {title}
+            </label>
+          ) : (
+            <Field
+              key={key}
+              label={title}
+              name={key}
+              type={["money", "number"].includes(kind) ? "number" : "text"}
+              min="0"
+              step={kind === "money" ? "0.01" : "1"}
+              required={["name", "phone", "stock", "price_paise"].includes(key)}
+              defaultValue={
+                kind === "money"
+                  ? Number(editor.record?.[key] || 0) / 100
+                  : (editor.record?.[key] ?? (key === "reorder_level" ? 5 : ""))
+              }
+            />
+          ),
+        )}
+        <ErrorBox error={a.err} />
+        <Button busy={a.busy}>Save</Button>
+      </form>
+    </Modal>
   );
 }

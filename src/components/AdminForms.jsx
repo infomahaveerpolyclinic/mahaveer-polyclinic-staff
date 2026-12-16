@@ -29,6 +29,8 @@ export const fields = {
     ["code", "Test code"],
     ["name", "Test name"],
     ["category", "Category"],
+    ["audience", "Checkup group (e.g. Full body, Women, Seniors)"],
+    ["list_price_paise", "List price incl. taxes (₹, 0 to hide)", "money"],
     ["sample_type", "Sample type"],
     ["turnaround_hours", "Turnaround hours", "number"],
     ["preparation", "Patient preparation", "textarea"],
@@ -40,6 +42,13 @@ export const fields = {
   ],
   items: [
     ["sku", "SKU / item code"],
+    ["barcode", "Barcode"],
+    ["hsn_code", "HSN code"],
+    ["manufacturer", "Manufacturer"],
+    ["pack", "Pack size"],
+    ["rack", "Shelf / rack"],
+    ["category", "Shop category"],
+    ["mrp_paise", "MRP incl. GST (₹, 0 if unknown)", "money"],
     ["name", "Item name"],
     ["generic_name", "Generic name"],
     ["description", "Description", "textarea"],
@@ -48,13 +57,18 @@ export const fields = {
     ["kind", "Item type", ["medicine", "consumable"]],
     ["unit", "Stock unit"],
     ["prescription_required", "Requires prescription", "checkbox"],
-    ["selling_price_paise", "Selling price per unit (₹)", "money"],
+    ["selling_price_paise", "Selling rate before GST (₹)", "money"],
     ["tax_bps", "Tax percentage", "tax"],
     ["reorder_level", "Low stock threshold", "number"],
     ["active", "Active", "checkbox"],
   ],
   suppliers: [
-    ["name", "Supplier name"],
+    ["name", "Dealer / company name"],
+    ["owner_name", "Owner"],
+    ["contact_name", "Contact person"],
+    ["licence_no", "Licence number"],
+    ["credit_days", "Credit days", "number"],
+    ["notes", "Payment terms / notes", "textarea"],
     ["phone", "Phone"],
     ["email", "Email"],
     ["gstin", "GST number"],
@@ -93,13 +107,15 @@ export function CatalogForm({
   record,
   catalog,
   users = [],
+  purchase = false,
   onClose,
   onSaved,
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [itemKind, setItemKind] = useState(record?.kind || defaults.kind);
-  const needsImage = (type === "tests" || (type === "items" && itemKind === "medicine")) &&
+  const needsImage =
+    (type === "tests" || (type === "items" && itemKind === "medicine")) &&
     (!record || Boolean(record.image_url));
   async function submit(e) {
     e.preventDefault();
@@ -120,17 +136,23 @@ export function CatalogForm({
               ? Number(raw) || null
               : raw || "";
     }
+    if (type === "tests") v.component_ids = f.getAll("part").map(Number);
     setBusy(true);
     try {
       const imageData = await readCatalogImage(f);
       if (imageData !== undefined) v.image_data = imageData;
       if (needsImage && !imageData && !v.image_url)
         throw new Error("Add an image before saving this catalog record.");
-      await api("/admin/catalog/" + type + (record ? "/" + record.id : ""), {
-        method: record ? "PUT" : "POST",
-        body: v,
-      });
-      onSaved("Catalog updated");
+      const saved = await api(
+        (purchase ? "/purchases/catalog/" : "/admin/catalog/") +
+          type +
+          (record ? "/" + record.id : ""),
+        {
+          method: record ? "PUT" : "POST",
+          body: v,
+        },
+      );
+      onSaved("Catalog updated", saved);
       onClose();
     } catch (e) {
       setError(e.message);
@@ -151,7 +173,14 @@ export function CatalogForm({
           {fields[type].map(([key, caption, kind]) => {
             const value = record?.[key] ?? defaults[key] ?? "";
             if (key === "image_url")
-              return <CatalogImageField key={key} initialUrl={value} busy={busy} required={needsImage} />;
+              return (
+                <CatalogImageField
+                  key={key}
+                  initialUrl={value}
+                  busy={busy}
+                  required={needsImage}
+                />
+              );
             if (kind === "checkbox")
               return (
                 <label key={key} className="checkbox">
@@ -180,8 +209,15 @@ export function CatalogForm({
             if (Array.isArray(kind))
               return (
                 <Field key={key} label={caption}>
-                  <select name={key} defaultValue={value || kind[0]}
-                    onChange={key === "kind" ? (event) => setItemKind(event.target.value) : undefined}>
+                  <select
+                    name={key}
+                    defaultValue={value || kind[0]}
+                    onChange={
+                      key === "kind"
+                        ? (event) => setItemKind(event.target.value)
+                        : undefined
+                    }
+                  >
                     {kind.map((o) => (
                       <option key={o} value={o}>
                         {label(o)}
@@ -210,7 +246,20 @@ export function CatalogForm({
                     min={0}
                     step={["money", "tax"].includes(kind) ? ".01" : "1"}
                     required={
+                      !(type === "items" && key === "category") &&
                       ![
+                        "owner_name",
+                        "contact_name",
+                        "licence_no",
+                        "credit_days",
+                        "barcode",
+                        "hsn_code",
+                        "manufacturer",
+                        "pack",
+                        "rack",
+                        "audience",
+                        "mrp_paise",
+                        "list_price_paise",
                         "registration_no",
                         "referred_by",
                         "phone",
@@ -226,6 +275,34 @@ export function CatalogForm({
             );
           })}
         </div>
+        {type === "tests" && (
+          <fieldset className="part-picker">
+            <legend>Checkup package</legend>
+            <p>
+              Leave unchecked for a single test. Select two or more tests for a
+              package. Enter one booking price above.
+            </p>
+            {catalog.tests
+              .filter(
+                (t) =>
+                  t.active && !t.component_ids?.length && t.id !== record?.id,
+              )
+              .map((t) => (
+                <label className="checkbox" key={t.id}>
+                  <input
+                    type="checkbox"
+                    name="part"
+                    value={t.id}
+                    defaultChecked={record?.component_ids
+                      ?.map(Number)
+                      .includes(Number(t.id))}
+                  />
+                  {t.name} · {t.code}
+                  {t.home_collection ? "" : " · Clinic only"}
+                </label>
+              ))}
+          </fieldset>
+        )}
         <ErrorBox error={error} />
         <div className="form-actions">
           <Button busy={busy}>Save changes</Button>
@@ -239,15 +316,19 @@ export function UserForm({ record, onClose, onSaved }) {
     [error, setError] = useState(""),
     [role, setRole] = useState(record?.role || "receptionist"),
     [access, setAccess] = useState(record?.page_access || {});
-  const availablePages = Object.entries(staffPages).filter(([, page]) => page.roles.includes(role));
+  const availablePages = Object.entries(staffPages).filter(([, page]) =>
+    page.roles.includes(role),
+  );
   async function submit(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
       v = {
         role,
-        page_access: Object.fromEntries(availablePages
-          .filter(([key]) => access[key])
-          .map(([key]) => [key, access[key]])),
+        page_access: Object.fromEntries(
+          availablePages
+            .filter(([key]) => access[key])
+            .map(([key]) => [key, access[key]]),
+        ),
       };
     if (record) {
       v.active = f.get("active") === "on";
@@ -286,10 +367,18 @@ export function UserForm({ record, onClose, onSaved }) {
           </div>
         )}
         <Field label="Role">
-          <select name="role" value={role} onChange={(event) => {
-            setRole(event.target.value);
-            setAccess(event.target.value === record?.role ? record?.page_access || {} : {});
-          }}>
+          <select
+            name="role"
+            value={role}
+            onChange={(event) => {
+              setRole(event.target.value);
+              setAccess(
+                event.target.value === record?.role
+                  ? record?.page_access || {}
+                  : {},
+              );
+            }}
+          >
             {[
               "owner",
               "receptionist",
@@ -336,19 +425,28 @@ export function UserForm({ record, onClose, onSaved }) {
         {availablePages.length > 0 && (
           <fieldset className="staff-page-permissions">
             <legend>Page permissions</legend>
-            <p className="muted">Choose access for this account within the selected role.</p>
+            <p className="muted">
+              Choose access for this account within the selected role.
+            </p>
             <div className="staff-page-grid">
               {availablePages.map(([key, page]) => (
                 <Field key={key} label={page.title}>
-                  <select aria-label={page.title + " access"} value={access[key] || ""}
-                    onChange={(event) => setAccess({ ...access, [key]: event.target.value })}>
+                  <select
+                    aria-label={page.title + " access"}
+                    value={access[key] || ""}
+                    onChange={(event) =>
+                      setAccess({ ...access, [key]: event.target.value })
+                    }
+                  >
                     <option value="">Role default</option>
                     <option value="hidden">Hidden</option>
                     <option value="read">Read only</option>
-                    {page.writers.includes(role) && <>
-                      <option value="write">Write only</option>
-                      <option value="read_write">Read + write</option>
-                    </>}
+                    {page.writers.includes(role) && (
+                      <>
+                        <option value="write">Write only</option>
+                        <option value="read_write">Read + write</option>
+                      </>
+                    )}
                   </select>
                 </Field>
               ))}

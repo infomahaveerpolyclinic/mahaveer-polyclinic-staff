@@ -1,6 +1,6 @@
 import { usePageAccess } from "../PageAccess";
 import React, { useState, useEffect } from "react";
-import { api, today, paise, dateOnly, label } from "../api";
+import { api, today, paise, dateOnly, label, time } from "../api";
 import {
   Button,
   Field,
@@ -358,6 +358,7 @@ export function PrescriptionForm({ encounter, catalog, onClose, onSaved }) {
 }
 export function LabOrderForm({ encounter, catalog, onClose, onSaved }) {
   const [ops, setOps] = useState({ partners: [], collection_slots: [] });
+  const [findTest, searchTests] = useState("");
   const [mode, setMode] = useState("clinic");
   useEffect(() => {
     api("/ops/catalog")
@@ -490,16 +491,37 @@ export function LabOrderForm({ encounter, catalog, onClose, onSaved }) {
           <textarea name="transport_note" />
         </Field>
         <fieldset className="test-checks">
-          <legend>Select tests</legend>
+          <legend>Tests & checkups</legend>
+          <input
+            type="search"
+            placeholder="Find test or checkup"
+            value={findTest}
+            onChange={(e) => searchTests(e.target.value)}
+          />
           {catalog.tests
             .filter((t) => t.active)
             .map((t) => (
-              <label className="checkbox" key={t.id}>
+              <label
+                className="checkbox"
+                key={t.id}
+                style={{
+                  display: [t.name, t.code, t.category]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(findTest.toLowerCase())
+                    ? ""
+                    : "none",
+                }}
+              >
                 <input type="checkbox" name="test_ids" value={t.id} />
                 <span>
                   <strong>{t.name}</strong>
                   <small>
-                    {t.sample_type} · {t.turnaround_hours} hours
+                    {t.component_ids?.length
+                      ? t.component_ids.length + " tests · "
+                      : ""}
+                    {t.sample_type} · {t.turnaround_hours} hours · ₹
+                    {t.price_paise / 100}
                   </small>
                 </span>
               </label>
@@ -565,6 +587,21 @@ export function LabDetail({ order, user, onClose, onSaved }) {
             order.doctor_name || order.external_doctor || "Self / direct",
           ],
           ["Order date", dateOnly(order.created_at)],
+          [
+            "Collection",
+            order.collection_mode === "home"
+              ? "Home · " +
+                dateOnly(order.collection_at) +
+                " " +
+                time(order.collection_at)
+              : "Clinic",
+          ],
+          ...(order.collection_mode === "home"
+            ? [
+                ["Collection address", order.collection_address],
+                ["Contact", order.phone],
+              ]
+            : []),
           ["Released", dateOnly(order.released_at)],
         ]}
       />
@@ -600,7 +637,15 @@ export function LabDetail({ order, user, onClose, onSaved }) {
         <Table
           rows={order.items}
           columns={[
-            { title: "Test", key: "name" },
+            {
+              title: "Test",
+              render: (r) => (
+                <>
+                  {r.name}
+                  {r.package_name && <small>{r.package_name}</small>}
+                </>
+              ),
+            },
             { title: "Result", render: (r) => r.result || "Pending" },
             { title: "Units", key: "units" },
             { title: "Reference range", key: "reference_range" },
@@ -623,11 +668,13 @@ export function LabDetail({ order, user, onClose, onSaved }) {
             Begin processing
           </Button>
         )}
-        {canEdit && user.role === "lab_manager" && order.status === "awaiting_review" && (
-          <Button busy={busy} onClick={() => change("released")}>
-            Verify & release report
-          </Button>
-        )}
+        {canEdit &&
+          user.role === "lab_manager" &&
+          order.status === "awaiting_review" && (
+            <Button busy={busy} onClick={() => change("released")}>
+              Verify & release report
+            </Button>
+          )}
         {order.status === "released" && (
           <Button variant="secondary" onClick={() => window.print()}>
             Print report

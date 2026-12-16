@@ -1,0 +1,397 @@
+.page-head h1,
+.modal .modal-head h2 {
+  font-size: clamp(19px, 1.8vw, 24px) !important;
+  line-height: 1.3 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.035em !important;
+}
+.page-head p,
+.desk-note,
+.dealer-info,
+.desk-tools,
+.desk-totals {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--subtle-ink);
+}
+.desk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.desk .desk-tools {
+  align-items: flex-end;
+}
+.desk-tools .search-box {
+  flex: 1 1 230px;
+  max-width: 500px;
+  min-width: 0;
+}
+.desk-tools select,
+.catalog-toolbar select,
+.pos-shelf-header select {
+  width: auto;
+  max-width: 100%;
+  min-height: 38px;
+  max-height: 42px;
+  padding: 7px 26px 7px 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.desk-tools .field {
+  margin: 0;
+  max-width: 185px;
+}
+.desk-tools .field input {
+  height: 39px;
+  min-height: 39px;
+}
+.desk-totals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.desk-totals b {
+  color: var(--ink);
+  margin-left: 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.desk-tabs {
+  margin: 10px 0 18px;
+}
+.desk table th,
+.desk table td {
+  font-size: 13px;
+  vertical-align: top;
+}
+.ledger-detail {
+  min-width: 160px;
+  max-width: 345px;
+  white-space: normal;
+}
+.ledger-detail summary {
+  cursor: pointer;
+  color: var(--deep);
+  font-weight: 600;
+}
+.ledger-detail p {
+  padding: 9px 0;
+  line-height: 1.55;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.dealer-info {
+  background: var(--canvas);
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.part-picker {
+  border: 1px solid var(--line);
+  max-height: 235px;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.part-picker .checkbox {
+  margin-top: 8px;
+}
+dialog.modal.wide:has(.receive-grid) {
+  width: min(1460px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 94dvh !important;
+  padding: 20px !important;
+}
+.receive-grid {
+  display: block !important;
+  max-width: 100%;
+  min-width: 0;
+}
+.receipt-header {
+  display: grid;
+  grid-template-columns: 1.15fr 0.9fr 0.88fr 0.88fr 1.5fr;
+  gap: 12px;
+  margin: 15px 0;
+}
+.receipt-header .field,
+.receipt-header .field input,
+.receipt-header .field select {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.receipt-header input[type="file"] {
+  padding: 8px;
+}
+.stock-scroll {
+  width: 100%;
+  max-height: 41dvh;
+  min-height: 146px;
+  overflow: auto;
+  border: 1px solid #d4dfed;
+  border-radius: 8px;
+  margin: 14px 0;
+}
+.stock-scroll .stock-grid {
+  width: max-content !important;
+  table-layout: auto;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stock-scroll .stock-grid :is(th, td) {
+  padding: 0 !important;
+  min-width: 0 !important;
+  border: 0;
+  border-right: 1px solid #d8e2ec;
+  border-bottom: 1px solid #d8e2ec;
+  white-space: nowrap;
+}
+.stock-scroll .stock-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #324f73 !important;
+  color: white !important;
+  text-transform: none !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  padding: 10px 8px !important;
+}
+.stock-scroll .stock-grid :is(td:first-child, td.rupees) {
+  padding: 8px !important;
+}
+.stock-scroll .stock-grid td:nth-child(2),
+.stock-scroll .stock-grid th:nth-child(2) {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.stock-scroll .stock-grid th:nth-child(2) {
+  z-index: 4;
+}
+.stock-scroll .stock-grid td input {
+  display: block;
+  border: none !important;
+  background: transparent;
+  border-radius: 0;
+  min-height: 38px !important;
+  padding: 0 7px !important;
+  font-size: 13px;
+  box-shadow: none !important;
+  height: 38px;
+  max-width: none !important;
+}
+.stock-grid td:focus-within {
+  outline: 2px solid #4379af;
+  outline-offset: -2px;
+  background: #eff7ff !important;
+}
+.stock-grid tr.problem td {
+  background: #fffaf4;
+}
+.stock-scroll .stock-grid button {
+  background: transparent;
+  border: 0;
+  padding: 9px;
+  cursor: pointer;
+  color: #954331;
+}
+.stock-grid .row-error {
+  position: sticky;
+  left: 8px;
+  display: block;
+  width: max-content;
+  max-width: min(640px, 75vw);
+  white-space: normal;
+  color: #9e462f;
+  font-size: 12px;
+}
+.desk-tools .file-picker {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.file-picker input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.file-picker:focus-within {
+  outline: 2px solid #457ba9;
+}
+.lab-counters button {
+  box-shadow: none !important;
+  border: 1px solid var(--edge) !important;
+  min-height: 45px !important;
+  padding: 10px !important;
+  font-weight: 500 !important;
+}
+.lab-counters button span {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+.pos-shelf-header {
+  gap: 12px;
+  align-items: center;
+}
+.pos-bill .pos-reference span {
+  display: block;
+  margin-top: 5px;
+}
+.scan-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scan-box input {
+  flex: 1;
+  min-width: 150px;
+}
+@media (max-width: 1050px) {
+  .receipt-header {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .receipt-header .field:last-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 650px) {
+  .receipt-header {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk-tools .field {
+    width: calc(50% - 6px);
+  }
+  .desk-tools select {
+    flex: 1;
+    min-width: 120px;
+  }
+  .desk-totals {
+    gap: 8px 16px;
+  }
+  .desk-totals span {
+    font-size: 12px;
+  }
+  .desk-totals b {
+    display: block;
+    margin: 0;
+  }
+  .desk .desk-tools .search-box {
+    flex-basis: 100%;
+  }
+  dialog.modal.wide:has(.receive-grid) {
+    padding: 12px !important;
+  }
+  .stock-scroll {
+    max-height: 49dvh;
+  }
+}
+
+.app-shell .workspace-main .panel.desk {
+  padding: 14px !important;
+}
+.grid-navigation {
+  display: flex;
+  gap: 8px 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.grid-navigation button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--deep);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.grid-navigation button:hover {
+  text-decoration: underline;
+}
+.desk .desk-tools .field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 12px;
+}
+.desk table td small {
+  display: block;
+  white-space: normal;
+}
+.desk .table-wrap {
+  max-width: 100%;
+  overflow: auto;
+}
+.app-shell .desk-tabs button {
+  padding: 9px 14px;
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.stock-scroll .stock-grid td input {
+  font-variant-numeric: tabular-nums;
+}
+.stock-scroll .stock-grid th:first-child {
+  min-width: 26px !important;
+}
+@media (min-width: 1300px) {
+  .stock-scroll .stock-grid td input {
+    max-width: 178px !important;
+  }
+  .stock-grid td:nth-child(2) input {
+    width: 112px !important;
+  }
+  .stock-grid td:nth-child(4) input,
+  .stock-grid td:nth-child(5) input {
+    width: 85px !important;
+  }
+  .stock-grid td:nth-child(7) input,
+  .stock-grid td:nth-child(8) input {
+    width: 56px !important;
+  }
+  .stock-grid td:nth-child(n + 9):nth-child(-n + 12) input {
+    width: 74px !important;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .workspace-main .panel.desk {
+    padding: 10px !important;
+  }
+  .receipt-header .field {
+    margin: 0;
+  }
+  .grid-navigation {
+    gap: 6px 12px;
+  }
+  .desk-tools .btn {
+    min-height: 35px;
+  }
+}
+.bill-seller {
+  font-size: 13px;
+  line-height: 1.6;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,4 @@
+import { Sales } from "./Commerce";
 import { canUsePage } from "./PageAccess";
 import PieChart from "./components/PieChart";
 import { CatalogThumbnail } from "./components/CatalogThumbnail";
@@ -57,7 +58,6 @@ import {
 import {
   PharmacySale,
   InvoiceDetail,
-  ReceiveStock,
   AdjustStock,
 } from "./components/FinanceForms";
 export function Dashboard({ user, version, navigate, owner }) {
@@ -73,11 +73,7 @@ export function Dashboard({ user, version, navigate, owner }) {
     <>
       <PageHead
         eyebrow={owner ? "OWNER OVERVIEW" : "YOUR WORKSPACE"}
-        title={
-          owner
-            ? "Clinic overview"
-            : `Hello, ${user.name.split(",")[0]}.`
-        }
+        title={owner ? "Clinic overview" : `Hello, ${user.name.split(",")[0]}.`}
         description={new Date().toLocaleDateString("en-IN", {
           weekday: "long",
           day: "numeric",
@@ -476,14 +472,34 @@ export function Patients({
         }
       />
       <div className="panel patient-search-workspace">
-        <div className="patient-search-intro"><div><span className="patient-search-eyebrow">PATIENT DIRECTORY</span><h2>Find the right patient, faster.</h2><p>Search records by patient name, phone number or patient ID. Results update as you type.</p></div><span className="patient-search-count">{data?.total || 0} matching records</span></div>
+        <div className="patient-search-intro">
+          <div>
+            <span className="patient-search-eyebrow">PATIENT DIRECTORY</span>
+            <h2>Find the right patient, faster.</h2>
+            <p>
+              Search records by patient name, phone number or patient ID.
+              Results update as you type.
+            </p>
+          </div>
+          <span className="patient-search-count">
+            {data?.total || 0} matching records
+          </span>
+        </div>
         <div className="toolbar patient-search-toolbar">
           <SearchBox
             value={q}
             onChange={setQ}
             placeholder="Type a name, phone number, or patient ID…"
           />
-          {q && <button type="button" className="patient-search-clear" onClick={() => setQ("")}>Clear search</button>}
+          {q && (
+            <button
+              type="button"
+              className="patient-search-clear"
+              onClick={() => setQ("")}
+            >
+              Clear search
+            </button>
+          )}
         </div>
         <ErrorBox error={error} />
         {loading ? (
@@ -712,7 +728,8 @@ export function Appointments({
                       </Button>
                     )}
                     {reception && a.status === "confirmed" && (
-                      <Button write
+                      <Button
+                        write
                         variant="small"
                         busy={busy === a.id}
                         onClick={() => change(a, "arrived")}
@@ -721,7 +738,8 @@ export function Appointments({
                       </Button>
                     )}
                     {clinical && a.status === "arrived" && (
-                      <Button write
+                      <Button
+                        write
                         variant="small"
                         onClick={() => change(a, "in_consultation")}
                       >
@@ -729,7 +747,11 @@ export function Appointments({
                       </Button>
                     )}
                     {clinical && a.status === "in_consultation" && (
-                      <Button write variant="small" onClick={() => setEncounter(a)}>
+                      <Button
+                        write
+                        variant="small"
+                        onClick={() => setEncounter(a)}
+                      >
                         Consultation
                       </Button>
                     )}
@@ -738,7 +760,11 @@ export function Appointments({
                       !["requested", "cancelled", "no_show"].includes(
                         a.status,
                       ) && (
-                        <Button variant="text" onClick={() => openInvoice(a.invoice_id)} disabled={!a.invoice_id}>
+                        <Button
+                          variant="text"
+                          onClick={() => openInvoice(a.invoice_id)}
+                          disabled={!a.invoice_id}
+                        >
                           View bill
                         </Button>
                       )}
@@ -763,7 +789,8 @@ export function Appointments({
                     {reception &&
                       a.status === "confirmed" &&
                       new Date(a.starts_at) < new Date() && (
-                        <Button write
+                        <Button
+                          write
                           variant="text"
                           onClick={() => change(a, "no_show")}
                         >
@@ -815,13 +842,18 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
     [editor, setEditor] = useState(null),
     [add, setAdd] = useState(null),
     [error, setError] = useState("");
-  const { data: staff } = useLoad(user.role === "owner" ? "/admin/users" : null, version);
+  const { data: staff } = useLoad(
+    user.role === "owner" ? "/admin/users" : null,
+    version,
+  );
   const mine = ["doctor", "physio"].includes(user.role);
   const rows = catalog.doctors.filter(
     (d) => !mine || Number(d.user_id) === Number(user.id),
   );
   const { data: slots, loading } = useLoad(
-    (selected || rows[0]) ? "/slots?doctor_id=" + (selected?.id || rows[0]?.id) : null,
+    selected || rows[0]
+      ? "/slots?doctor_id=" + (selected?.id || rows[0]?.id)
+      : null,
     version,
   );
   const d = rows.find((row) => row.id === selected?.id) || rows[0];
@@ -842,7 +874,13 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
       <PageHead
         title={mine ? "My availability" : "Doctors & availability"}
         description="Doctor profiles, qualifications and appointment schedules."
-        action={user.role === "owner" && <Button onClick={() => setEditor({})}><Plus size={16} /> Add doctor</Button>}
+        action={
+          user.role === "owner" && (
+            <Button onClick={() => setEditor({})}>
+              <Plus size={16} /> Add doctor
+            </Button>
+          )
+        }
       />
       <div className="doctor-directory">
         {rows.map((d) => (
@@ -856,8 +894,16 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
             key={d.id}
             onClick={() => setSelected(d)}
           >
-            {d.image_url ? <CatalogThumbnail src={d.image_url} name={d.name} className="doctor-thumbnail" /> : (
-              <span className="avatar large">{d.name.replace("Dr. ", "")[0]}</span>
+            {d.image_url ? (
+              <CatalogThumbnail
+                src={d.image_url}
+                name={d.name}
+                className="doctor-thumbnail"
+              />
+            ) : (
+              <span className="avatar large">
+                {d.name.replace("Dr. ", "")[0]}
+              </span>
             )}
             <h3>{d.name}</h3>
             <p>{d.specialization}</p>
@@ -880,7 +926,11 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
               {d.referred_by && <p>Introduced by {d.referred_by}</p>}
             </div>
             <div className="row-actions">
-              {user.role === "owner" && <Button variant="secondary small" onClick={() => setEditor(d)}>Edit profile</Button>}
+              {user.role === "owner" && (
+                <Button variant="secondary small" onClick={() => setEditor(d)}>
+                  Edit profile
+                </Button>
+              )}
               <Button write onClick={() => setAdd(d)}>
                 <Plus size={17} /> Add availability
               </Button>
@@ -927,8 +977,19 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
           )}
         </section>
       )}
-      {editor && <CatalogForm type="doctors" record={editor.id ? editor : null} catalog={catalog} users={staff || []}
-        onClose={() => setEditor(null)} onSaved={(message) => { refresh(); notify(message); }} />}
+      {editor && (
+        <CatalogForm
+          type="doctors"
+          record={editor.id ? editor : null}
+          catalog={catalog}
+          users={staff || []}
+          onClose={() => setEditor(null)}
+          onSaved={(message) => {
+            refresh();
+            notify(message);
+          }}
+        />
+      )}
       {add && (
         <AvailabilityForm
           doctor={add}
@@ -942,91 +1003,209 @@ export function Doctors({ user, catalog, version, refresh, notify }) {
     </>
   );
 }
-export function Labs({ user, catalog, version, refresh, notify }) {
+export function Labs({ user, catalog, version, refresh, notify, openInvoice }) {
   const { data, error, loading } = useLoad("/lab-orders", version),
+    [q, search] = useState(""),
+    [mode, filter] = useState(""),
+    [history, toggle] = useState(false),
+    [test, edit] = useState(false),
     [status, setStatus] = useState(""),
     [newOrder, setNewOrder] = useState(false),
     [selected, setSelected] = useState(null);
+  const canBill =
+    canUsePage(user, "billing", "read") &&
+    ["owner", "lab", "lab_manager"].includes(user.role);
+  const matches = (data || []).filter(
+    (r) =>
+      (!mode || r.collection_mode === mode) &&
+      [
+        r.patient_name,
+        r.patient_no,
+        r.phone,
+        r.sample_code,
+        ...r.items.map((t) => t.name + " " + t.package_name),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+  );
   return (
     <>
       <PageHead
         title="Laboratory"
-        description="Follow every sample from order to reviewed report."
+
         action={
-          <Button write onClick={() => setNewOrder(true)}>
-            <Plus size={17} /> New lab order
-          </Button>
+          <div className="desk-tools">
+            {user.role === "owner" && (
+              <Button variant="secondary" onClick={() => edit(true)}>
+                + Test or checkup
+              </Button>
+            )}
+            <Button write onClick={() => setNewOrder(true)}>
+              <Plus size={17} /> New lab order
+            </Button>
+          </div>
         }
       />
-      <div className="lab-counters">
-        {[
-          "ordered",
-          "collected",
-          "processing",
-          "awaiting_review",
-          "released",
-        ].map((s) => (
+      {canBill && (
+        <div className="tabs desk-tabs">
           <button
-            key={s}
-            className={status === s ? "active" : ""}
-            onClick={() => setStatus(status === s ? "" : s)}
+            className={!history ? "active" : ""}
+            onClick={() => toggle(false)}
           >
-            <span>{(data || []).filter((r) => r.status === s).length}</span>
-            {label(s)}
+            Lab orders
           </button>
-        ))}
-      </div>
-      <div className="panel">
-        <ErrorBox error={error} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <Table
-            rows={(data || []).filter((r) => !status || r.status === status)}
-            columns={[
-              {
-                title: "Sample / order",
-                render: (r) => (
-                  <div>
-                    <strong>{r.sample_code}</strong>
-                    <small>{dateOnly(r.created_at)}</small>
-                  </div>
-                ),
-              },
-              {
-                title: "Patient",
-                render: (r) => (
-                  <div>
-                    {r.patient_name}
-                    <small>{r.patient_no}</small>
-                  </div>
-                ),
-              },
-              {
-                title: "Tests",
-                render: (r) => r.items.map((i) => i.name).join(", "),
-              },
-              {
-                title: "Referred by",
-                render: (r) =>
-                  r.doctor_name ||
-                  r.external_doctor ||
-                  r.referrer_name ||
-                  "Self / direct",
-              },
-              { title: "Status", render: (r) => <Status value={r.status} /> },
-              {
-                title: "",
-                render: (r) => (
-                  <Button variant="text" onClick={() => setSelected(r)}>
-                    Open order <ArrowUpRight size={16} />
-                  </Button>
-                ),
-              },
-            ]}
-          />
-        )}
-      </div>
+          <button
+            className={history ? "active" : ""}
+            onClick={() => toggle(true)}
+          >
+            Billing history
+          </button>
+        </div>
+      )}
+      {history ? (
+        <Sales
+          user={user}
+          version={version}
+          openInvoice={openInvoice}
+          kind="lab"
+        />
+      ) : (
+        <>
+          <div className="desk-tools">
+            <SearchBox
+              compact
+              value={q}
+              onChange={search}
+              placeholder="Sample ID, patient, phone or test"
+            />
+            <select
+              aria-label="Collection type"
+              value={mode}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All collections</option>
+              <option value="home">Home</option>
+              <option value="clinic">Clinic</option>
+            </select>
+            <small>Latest 200 orders</small>
+          </div>
+          <div className="lab-counters">
+            {[
+              "ordered",
+              "collected",
+              "processing",
+              "awaiting_review",
+              "released",
+            ].map((s) => (
+              <button
+                key={s}
+                className={status === s ? "active" : ""}
+                onClick={() => setStatus(status === s ? "" : s)}
+              >
+                <span>{matches.filter((r) => r.status === s).length}</span>
+                {label(s)}
+              </button>
+            ))}
+          </div>
+          <div className="panel">
+            <ErrorBox error={error} />
+            {loading ? (
+              <Loading />
+            ) : (
+              <Table
+                rows={matches.filter((r) => !status || r.status === status)}
+                columns={[
+                  {
+                    title: "Sample / order",
+                    render: (r) => (
+                      <div>
+                        <strong>{r.sample_code}</strong>
+                        <small>{dateOnly(r.created_at)}</small>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: "Patient",
+                    render: (r) => (
+                      <div>
+                        {r.patient_name}
+                        <small>{r.patient_no}</small>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: "Tests",
+                    render: (r) => (
+                      <>
+                        {[
+                          ...new Set(
+                            r.items.map((i) => i.package_name || i.name),
+                          ),
+                        ].join(", ")}
+                        <small>
+                          {r.items.length} tests · {label(r.collection_mode)}{" "}
+                          {r.collection_at &&
+                            dateOnly(r.collection_at) +
+                              " " +
+                              time(r.collection_at)}
+                        </small>
+                      </>
+                    ),
+                  },
+                  {
+                    title: "Bill",
+                    render: (r) =>
+                      canBill && r.invoice_id ? (
+                        <Button
+                          variant="text"
+                          onClick={() => openInvoice(r.invoice_id)}
+                        >
+                          {+r.balance_paise
+                            ? money(r.balance_paise) + " due"
+                            : "Paid"}
+                        </Button>
+                      ) : (
+                        "—"
+                      ),
+                  },
+                  {
+                    title: "Referred by",
+                    render: (r) =>
+                      r.doctor_name ||
+                      r.external_doctor ||
+                      r.referrer_name ||
+                      "Self / direct",
+                  },
+                  {
+                    title: "Status",
+                    render: (r) => <Status value={r.status} />,
+                  },
+                  {
+                    title: "",
+                    render: (r) => (
+                      <Button variant="text" onClick={() => setSelected(r)}>
+                        Open order <ArrowUpRight size={16} />
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
+            )}
+          </div>
+        </>
+      )}
+      {test && (
+        <CatalogForm
+          catalog={catalog}
+          type="tests"
+          onClose={() => edit(false)}
+          onSaved={(s) => {
+            refresh();
+            notify(s);
+          }}
+        />
+      )}
       {newOrder && (
         <LabOrderForm
           catalog={catalog}
@@ -1060,11 +1239,20 @@ export function Pharmacy({
   openInvoice,
 }) {
   const { data, error, loading } = useLoad("/prescriptions", version),
+    [history, toggle] = useState(false),
     [sale, setSale] = useState(null),
     [q, setQ] = useState("");
   const results = (data || []).filter((record) =>
-    [record.patient_name, record.doctor_name, record.patient_no, ...(record.items || []).map((item) => item.name)]
-      .some((value) => String(value || "").toLowerCase().includes(q.trim().toLowerCase())),
+    [
+      record.patient_name,
+      record.doctor_name,
+      record.patient_no,
+      ...(record.items || []).map((item) => item.name),
+    ].some((value) =>
+      String(value || "")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+    ),
   );
   const canDispense = ["owner", "pharmacy"].includes(user.role);
   return (
@@ -1080,21 +1268,51 @@ export function Pharmacy({
           )
         }
       />
-      <div className="panel">
-        <div className="toolbar catalog-toolbar">
-          <SearchBox compact
-            value={q}
-            onChange={setQ}
-            placeholder="Search patient, prescriber or medicine"
-          />
-          {!loading && <small className="search-result-count">{results.length} {results.length === 1 ? "prescription" : "prescriptions"}</small>}
+      {canDispense && canUsePage(user, "billing", "read") && (
+        <div className="tabs desk-tabs">
+          <button
+            className={!history ? "active" : ""}
+            onClick={() => toggle(false)}
+          >
+            Prescriptions
+          </button>
+          <button
+            className={history ? "active" : ""}
+            onClick={() => toggle(true)}
+          >
+            Sales history
+          </button>
         </div>
-        <ErrorBox error={error} />
-        {loading ? (
-          <Loading />
-        ) : (
-          <div className="rx-list">
-            {results              .map((r) => (
+      )}
+      {history ? (
+        <Sales
+          user={user}
+          version={version}
+          openInvoice={openInvoice}
+          kind="pharmacy"
+        />
+      ) : (
+        <div className="panel">
+          <div className="toolbar catalog-toolbar">
+            <SearchBox
+              compact
+              value={q}
+              onChange={setQ}
+              placeholder="Search patient, prescriber or medicine"
+            />
+            {!loading && (
+              <small className="search-result-count">
+                {results.length}{" "}
+                {results.length === 1 ? "prescription" : "prescriptions"}
+              </small>
+            )}
+          </div>
+          <ErrorBox error={error} />
+          {loading ? (
+            <Loading />
+          ) : (
+            <div className="rx-list">
+              {results.map((r) => (
                 <article className="rx-card" key={r.id}>
                   <div className="row-between">
                     <div>
@@ -1144,17 +1362,27 @@ export function Pharmacy({
                     )}
                 </article>
               ))}
-            {!results.length && (
-              <Empty
-                title={q.trim() ? "No matching prescriptions" : "No prescriptions yet"}
-                text={q.trim() ? "Try a different patient, prescriber or medicine." : "Prescriptions issued by clinicians will appear here."}
-              />
-            )}
-          </div>
-        )}
-      </div>
+              {!results.length && (
+                <Empty
+                  title={
+                    q.trim()
+                      ? "No matching prescriptions"
+                      : "No prescriptions yet"
+                  }
+                  text={
+                    q.trim()
+                      ? "Try a different patient, prescriber or medicine."
+                      : "Prescriptions issued by clinicians will appear here."
+                  }
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {sale && (
         <PharmacySale
+          owner={user.role === "owner"}
           catalog={catalog}
           prescription={sale.id ? sale : null}
           onClose={() => setSale(null)}
@@ -1282,6 +1510,7 @@ export function Billing({ user, version, openInvoice }) {
 export function Inventory({ user, catalog, version, refresh, notify }) {
   const { data, error, loading } = useLoad("/inventory", version),
     [tab, setTab] = useState("Stock summary"),
+    [stockFilter, filterStock] = useState(""),
     [q, setQ] = useState(""),
     [receive, setReceive] = useState(false),
     [adjust, setAdjust] = useState(null);
@@ -1289,21 +1518,49 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
     refresh();
     notify(s);
   };
-  const matchesSearch = (row) => [row.name, row.sku, row.generic_name, row.batch_no, row.supplier_name]
-    .some((value) => String(value || "").toLowerCase().includes(q.trim().toLowerCase()));
-  const items = (data?.items || []).filter(matchesSearch);
+  const matchesSearch = (row) =>
+    [
+      row.name,
+      row.sku,
+      row.generic_name,
+      row.batch_no,
+      row.supplier_name,
+      row.bill_number,
+      row.hsn_code,
+      row.rack,
+      row.manufacturer,
+      row.barcode,
+      row.reason,
+    ].some((value) =>
+      String(value || "")
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+    );
+  const items = (data?.items || [])
+    .filter(matchesSearch)
+    .filter(
+      (i) =>
+        !stockFilter ||
+        (stockFilter === "low" && i.sellable_stock <= i.reorder_level) ||
+        (stockFilter === "soon" && i.expiring_stock > 0) ||
+        (stockFilter === "expired" && i.expired_stock > 0),
+    );
   const batches = (data?.batches || []).filter(matchesSearch);
   const movements = (data?.movements || []).filter(matchesSearch);
-  const resultCount = (tab === "Stock summary" ? items : tab === "Batches" ? batches : movements).length;
+  const resultCount = (
+    tab === "Stock summary" ? items : tab === "Batches" ? batches : movements
+  ).length;
   return (
     <>
       <PageHead
         title="Inventory"
         description="Track available stock, batch expiry and every stock movement."
         action={
-          canUsePage(user, "purchases", "write") && <Button write onClick={() => setReceive(true)}>
-            <Plus size={17} /> Receive stock
-          </Button>
+          canUsePage(user, "purchases", "write") && (
+            <Button write onClick={() => setReceive(true)}>
+              <Plus size={17} /> Receive stock
+            </Button>
+          )
         }
       />
       <div className="stat-grid three">
@@ -1333,12 +1590,31 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
       </div>
       <section className="panel">
         <div className="toolbar catalog-toolbar">
-          <SearchBox compact
+          <SearchBox
+            compact
             value={q}
             onChange={setQ}
-            placeholder="Search item, SKU or batch"
+            placeholder="SKU, barcode, HSN, batch or company"
           />
-          {!loading && <small className="search-result-count">{resultCount} {resultCount === 1 ? "result" : "results"}</small>}
+          {tab === "Stock summary" ? (
+            <select
+              aria-label="Stock filter"
+              value={stockFilter}
+              onChange={(e) => filterStock(e.target.value)}
+            >
+              <option value="">All stock</option>
+              <option value="low">Reorder</option>
+              <option value="soon">Expires in 60 days</option>
+              <option value="expired">Expired</option>
+            </select>
+          ) : tab === "Movement ledger" ? (
+            <small>Latest 500 changes</small>
+          ) : null}
+          {!loading && (
+            <small className="search-result-count">
+              {resultCount} {resultCount === 1 ? "result" : "results"}
+            </small>
+          )}
         </div>
         <div className="tabs">
           {["Stock summary", "Batches", "Movement ledger"].map((t) => (
@@ -1363,7 +1639,20 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
                 render: (i) => (
                   <div className="stock-item-cell">
                     <CatalogThumbnail src={i.image_url} name={i.name} />
-                    <div><strong>{i.name}</strong><small>{[i.sku, i.generic_name].filter(Boolean).join(" · ")}</small></div>
+                    <div>
+                      <strong>{i.name}</strong>
+                      <small>
+                        {[
+                          i.sku,
+                          i.generic_name,
+                          i.manufacturer,
+                          i.pack,
+                          i.rack && "Shelf " + i.rack,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </div>
                   </div>
                 ),
               },
@@ -1381,9 +1670,22 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
                   </strong>
                 ),
               },
+              {
+                title: "Barcode / HSN",
+                render: (i) => (
+                  <>
+                    {i.barcode || "—"}
+                    <small>{i.hsn_code}</small>
+                  </>
+                ),
+              },
+              { title: "Expiring", key: "expiring_stock" },
               { title: "Expired", key: "expired_stock" },
               { title: "Reorder at", key: "reorder_level" },
-              { title: "Price", render: (i) => money(i.selling_price_paise) },
+              {
+                title: "Next rate",
+                render: (i) => money(i.next_price ?? i.selling_price_paise),
+              },
               {
                 title: "Prescription",
                 render: (i) =>
@@ -1395,12 +1697,25 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
           <Table
             rows={batches}
             columns={[
-              { title: "Item", render: (row) => <div className="stock-item-cell">
-                <CatalogThumbnail src={row.image_url} name={row.name} />
-                <strong>{row.name}</strong>
-              </div> },
+              {
+                title: "Item",
+                render: (row) => (
+                  <div className="stock-item-cell">
+                    <CatalogThumbnail src={row.image_url} name={row.name} />
+                    <strong>{row.name}</strong>
+                  </div>
+                ),
+              },
               { title: "Batch", key: "batch_no" },
-              { title: "Supplier", key: "supplier_name" },
+              {
+                title: "Dealer / bill",
+                render: (r) => (
+                  <>
+                    {r.supplier_name}
+                    <small>{r.bill_number}</small>
+                  </>
+                ),
+              },
               {
                 title: "Expiry",
                 render: (b) => (
@@ -1438,7 +1753,10 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
                 render: (m) => (
                   <div className="stock-item-cell">
                     <CatalogThumbnail src={m.image_url} name={m.name} />
-                    <div><strong>{m.name}</strong><small>{m.batch_no}</small></div>
+                    <div>
+                      <strong>{m.name}</strong>
+                      <small>{m.batch_no}</small>
+                    </div>
                   </div>
                 ),
               },
@@ -1450,6 +1768,18 @@ export function Inventory({ user, catalog, version, refresh, notify }) {
                     {Number(m.quantity) > 0 ? "+" : ""}
                     {m.quantity}
                   </strong>
+                ),
+              },
+              {
+                title: "Source",
+                render: (r) => (
+                  <>
+                    {r.supplier_name}
+                    <small>
+                      {r.bill_number}{" "}
+                      {r.invoice_id ? " · Sale #" + r.invoice_id : ""}
+                    </small>
+                  </>
                 ),
               },
               { title: "Reason", key: "reason" },
@@ -1587,7 +1917,9 @@ export function Requests({ version, refresh, notify, canWrite }) {
         description="Website requests for lab tests, pharmacy, physiotherapy and callbacks."
       />
       <ErrorBox error={error || err} />
-      {loading ? <Loading /> : (
+      {loading ? (
+        <Loading />
+      ) : (
         <div className="enquiry-list">
           {(data || []).map((request) => (
             <article className="enquiry" key={request.id}>
@@ -1601,9 +1933,15 @@ export function Requests({ version, refresh, notify, canWrite }) {
                 <p>{request.message}</p>
               </div>
               <Field label={"Status for " + request.name}>
-                <select disabled={!canWrite} value={request.status} onChange={(event) => change(request, event.target.value)}>
+                <select
+                  disabled={!canWrite}
+                  value={request.status}
+                  onChange={(event) => change(request, event.target.value)}
+                >
                   {["new", "contacted", "resolved"].map((status) => (
-                    <option key={status} value={status}>{label(status)}</option>
+                    <option key={status} value={status}>
+                      {label(status)}
+                    </option>
                   ))}
                 </select>
               </Field>
@@ -1612,7 +1950,6 @@ export function Requests({ version, refresh, notify, canWrite }) {
           {!data?.length && !error && <Empty title="No enquiries" />}
         </div>
       )}
-
     </>
   );
 }
@@ -1687,13 +2024,17 @@ export function Reports({ user, version, notify }) {
                   { title: "Billed", render: (r) => money(r.billed_paise) },
                 ]}
               />
-              <PieChart title="Referred patients by source type"
-                items={Object.entries(data.referrals.reduce((counts, row) => {
-                  const kind = label(row.kind);
-                  counts[kind] = (counts[kind] || 0) + Number(row.patients);
-                  return counts;
-                }, {})).map(([name, value]) => ({ label: name, value }))}
-                note="Registered patients with a referral, all time." />
+              <PieChart
+                title="Referred patients by source type"
+                items={Object.entries(
+                  data.referrals.reduce((counts, row) => {
+                    const kind = label(row.kind);
+                    counts[kind] = (counts[kind] || 0) + Number(row.patients);
+                    return counts;
+                  }, {}),
+                ).map(([name, value]) => ({ label: name, value }))}
+                note="Registered patients with a referral, all time."
+              />
               <div className="panel-head">
                 <h3>Referral sources</h3>
                 <span className="muted">Patient count is all-time</span>
@@ -1739,6 +2080,7 @@ export function Reports({ user, version, notify }) {
 }
 export function Catalogs({ catalog, version, refresh, notify }) {
   const [type, setType] = useState("doctors"),
+    [query, searchCatalog] = useState(""),
     [form, setForm] = useState(null);
   const { data: users } = useLoad("/admin/users", version);
   const defs = {
@@ -1754,19 +2096,23 @@ export function Catalogs({ catalog, version, refresh, notify }) {
     ],
     tests: [
       ["Code", "code"],
-      ["Test", "name"],
+      ["Test or package", "name"],
+      ["Group", "audience"],
       ["Sample", "sample_type"],
       ["Category", "category"],
     ],
     items: [
       ["SKU", "sku"],
       ["Item", "name"],
+      ["Barcode", "barcode"],
+      ["HSN", "hsn_code"],
       ["Unit", "unit"],
       ["Type", "kind"],
     ],
     suppliers: [
       ["Name", "name"],
       ["Phone", "phone"],
+      ["Owner", "owner_name"],
       ["GSTIN", "gstin"],
     ],
     referrers: [
@@ -1797,14 +2143,28 @@ export function Catalogs({ catalog, version, refresh, notify }) {
             <button
               key={t}
               className={type === t ? "active" : ""}
-              onClick={() => setType(t)}
+              onClick={() => {
+                setType(t);
+                searchCatalog("");
+              }}
             >
               {label(t)}
             </button>
           ))}
         </div>
+        <SearchBox
+          compact
+          value={query}
+          onChange={searchCatalog}
+          placeholder="Search catalog"
+        />
         <Table
-          rows={catalog[type] || []}
+          rows={(catalog[type] || []).filter((r) =>
+            Object.values(r)
+              .join(" ")
+              .toLowerCase()
+              .includes(query.trim().toLowerCase()),
+          )}
           columns={[
             ...defs[type].map(([title, key]) => ({ title, key })),
             {
@@ -1912,22 +2272,35 @@ export function Audit({ version }) {
         description="Latest 300 recorded sign-ins, patient views and clinic changes."
       />
       <ErrorBox error={error} />
-      {loading ? <Loading /> : (
+      {loading ? (
+        <Loading />
+      ) : (
         <ol className="audit-timeline">
           {(data || []).map((entry) => (
             <li key={entry.id}>
-              <time dateTime={entry.created_at}>{dateOnly(entry.created_at)} · {time(entry.created_at)}</time>
+              <time dateTime={entry.created_at}>
+                {dateOnly(entry.created_at)} · {time(entry.created_at)}
+              </time>
               <div>
                 <strong>{label(entry.action)}</strong>
-                <p>{entry.actor || "Website visitor"}{entry.role ? " · " + label(entry.role) : ""}</p>
+                <p>
+                  {entry.actor || "Website visitor"}
+                  {entry.role ? " · " + label(entry.role) : ""}
+                </p>
               </div>
-              <small>{label(entry.entity_type)}{entry.entity_id ? " #" + entry.entity_id : ""}</small>
+              <small>
+                {label(entry.entity_type)}
+                {entry.entity_id ? " #" + entry.entity_id : ""}
+              </small>
             </li>
           ))}
-          {!data?.length && !error && <li><p>No activity is recorded yet.</p></li>}
+          {!data?.length && !error && (
+            <li>
+              <p>No activity is recorded yet.</p>
+            </li>
+          )}
         </ol>
       )}
-
     </>
   );
 }
@@ -1962,47 +2335,74 @@ export function Settings({ version, refresh, notify }) {
         <ErrorBox error={error || err} />
         {loading ? (
           <Loading />
-        ) : data && (
-          <form onSubmit={submit} key={data.updated_at || version}>
-            <div className="form-grid">
+        ) : (
+          data && (
+            <form onSubmit={submit} key={data.updated_at || version}>
+              <div className="form-grid">
+                <Field
+                  label="Clinic name"
+                  name="name"
+                  defaultValue={data.name}
+                  required
+                />
+                <Field
+                  label="Tagline"
+                  name="tagline"
+                  defaultValue={data.tagline}
+                />
+                <Field
+                  label="Reception phone"
+                  name="phone"
+                  defaultValue={data.phone}
+                />
+                <Field
+                  label="Clinic email"
+                  name="email"
+                  type="email"
+                  defaultValue={data.email}
+                />
+              </div>
+              <div className="form-grid">
+                <Field
+                  label="Pharmacy billing name"
+                  name="pharmacy_name"
+                  defaultValue={data.pharmacy_name}
+                  maxLength={200}
+                />
+                <Field
+                  label="Pharmacy GSTIN"
+                  name="pharmacy_gstin"
+                  defaultValue={data.pharmacy_gstin}
+                  maxLength={30}
+                />
+                <Field
+                  label="Pharmacy licence number"
+                  name="pharmacy_licence"
+                  defaultValue={data.pharmacy_licence}
+                  maxLength={160}
+                />
+              </div>
+              <Field label="Clinic address">
+                <textarea
+                  name="address"
+                  aria-label="Clinic address"
+                  rows={3}
+                  defaultValue={data.address}
+                />
+              </Field>
               <Field
-                label="Clinic name"
-                name="name"
-                defaultValue={data.name}
-                required
+                label="Opening hours"
+                name="opening_hours"
+                defaultValue={data.opening_hours}
               />
-              <Field
-                label="Tagline"
-                name="tagline"
-                defaultValue={data.tagline}
-              />
-              <Field
-                label="Reception phone"
-                name="phone"
-                defaultValue={data.phone}
-              />
-              <Field
-                label="Clinic email"
-                name="email"
-                type="email"
-                defaultValue={data.email}
-              />
-            </div>
-            <Field label="Clinic address">
-              <textarea name="address" aria-label="Clinic address" rows={3} defaultValue={data.address} />
-            </Field>
-            <Field
-              label="Opening hours"
-              name="opening_hours"
-              defaultValue={data.opening_hours}
-            />
-            <p className="muted">
-              Appointment and queue dates use Asia/Kolkata.
-            </p>
-            <div className="form-actions">
-              <Button busy={busy}>Save clinic details</Button>
-            </div>
-          </form>
+              <p className="muted">
+                Appointment and queue dates use Asia/Kolkata.
+              </p>
+              <div className="form-actions">
+                <Button busy={busy}>Save clinic details</Button>
+              </div>
+            </form>
+          )
         )}
       </section>
     </>

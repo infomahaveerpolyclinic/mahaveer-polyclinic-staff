@@ -76,6 +76,7 @@ import {
 import "./style.css";
 import "./novo-theme.css";
 import "./refreshments.css";
+import "./commerce.css";
 const routes = [
   [
     "queue",
@@ -93,7 +94,7 @@ const routes = [
   ["orders", "Pharmacy orders", Pill, ["owner", "pharmacy"]],
   [
     "purchases",
-    "Purchase bills & dues",
+    "Purchases & dealers",
     Package,
     ["owner", "pharmacy", "inventory", "accountant"],
   ],

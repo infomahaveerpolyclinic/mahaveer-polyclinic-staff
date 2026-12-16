@@ -12,6 +12,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 5174 --strictPort"
   },
   "dependencies": {
+    "fflate": "0.8.2",
     "lucide-react": "1.56.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

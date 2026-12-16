@@ -12,7 +12,13 @@ import {
   Loading,
   useLoad,
 } from "./ui";
-export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
+export function PharmacySale({
+  owner = false,
+  catalog,
+  prescription,
+  onClose,
+  onSaved,
+}) {
   const [patient, setPatient] = useState(
       prescription
         ? {
@@ -36,16 +42,40 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
     [error, setError] = useState("");
   const update = (n, k, v) =>
     setLines(lines.map((l, i) => (i === n ? { ...l, [k]: v } : l)));
-  const total = lines.reduce(
-    (s, l) =>
-      s +
-      Number(
-        catalog.items.find((i) => String(i.id) === l.item_id)
-          ?.selling_price_paise || 0,
-      ) *
-        Number(l.quantity),
-    0,
-  );
+  const [key] = useState(() => crypto.randomUUID());
+  const [scan, setScan] = useState("");
+  const [discount, reducePrice] = useState("");
+  function scanCode() {
+    const code = scan.trim().toLowerCase();
+    const item = catalog.items.find(
+      (i) =>
+        i.active &&
+        i.kind === "medicine" &&
+        code &&
+        [i.sku, i.barcode, i.name].some((x) => x?.toLowerCase() === code),
+    );
+    if (!item)
+      return setError("No matching product. Choose the SKU from the list.");
+    if (item.prescription_required)
+      return setError("Open the clinician prescription to dispense this item.");
+    setError("");
+    setScan("");
+    const index = lines.findIndex((l) => String(l.item_id) === String(item.id));
+    if (index >= 0)
+      return update(index, "quantity", Number(lines[index].quantity) + 1);
+    setLines([
+      ...lines.filter((l) => l.item_id),
+      { item_id: String(item.id), quantity: 1 },
+    ]);
+  }
+  const total = lines.reduce((s, l) => {
+    const i = catalog.items.find((i) => String(i.id) === l.item_id);
+    const price =
+      (i?.next_price ?? i?.selling_price_paise ?? 0) * Number(l.quantity);
+    return (
+      s + price + Math.round((price * (i?.next_tax ?? i?.tax_bps ?? 0)) / 10000)
+    );
+  }, 0);
   async function submit(e) {
     e.preventDefault();
     if (!patient) {
@@ -56,10 +86,14 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
     try {
       const f = new FormData(e.currentTarget);
       const buyer = Number(f.get("buyer_doctor_id")) || null;
+      if (buyer && paise(discount))
+        throw Error("Choose a doctor discount or a manual discount.");
       const r = await api(buyer ? "/pharmacy/doctor-sale" : "/pharmacy/sales", {
         method: "POST",
         body: {
           patient_id: Number(patient.id),
+          request_key: key,
+          discount_paise: paise(discount),
           ...(buyer ? { buyer_doctor_id: buyer } : {}),
           prescription_id: prescription?.id || null,
           doctor_id: Number(f.get("doctor_id")) || null,
@@ -141,6 +175,40 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
             </select>
           </Field>
         )}
+        {!prescription && (
+          <div className="scan-box">
+            <input
+              aria-label="Scan medicine barcode"
+              placeholder="Scan barcode or type a medicine / SKU"
+              list="med-picker"
+              value={scan}
+              onChange={(e) => setScan(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  scanCode();
+                }
+              }}
+            />
+            <datalist id="med-picker">
+              {catalog.items
+                .filter(
+                  (i) =>
+                    i.active &&
+                    i.kind === "medicine" &&
+                    !i.prescription_required,
+                )
+                .map((i) => (
+                  <option value={i.sku} key={i.id}>
+                    {i.name} · {i.barcode} · {i.pack}
+                  </option>
+                ))}
+            </datalist>
+            <Button type="button" variant="secondary" onClick={scanCode}>
+              Add to bill
+            </Button>
+          </div>
+        )}
         {lines.map((l, n) => (
           <div className="sale-line" key={n}>
             <Field label="Medicine">
@@ -155,6 +223,7 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
                     (i) =>
                       i.kind === "medicine" &&
                       i.active &&
+                      (prescription || !i.prescription_required) &&
                       (!prescription ||
                         prescription.items.some(
                           (p) => Number(p.item_id) === Number(i.id),
@@ -162,8 +231,11 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
                   )
                   .map((i) => (
                     <option value={i.id} key={i.id}>
-                      {i.name} · Stock {i.sellable_stock} ·{" "}
-                      {money(i.selling_price_paise)}
+                      {i.name} · {i.pack || i.unit} ·{" "}
+                      {i.sellable_stock !== undefined
+                        ? "Stock " + i.sellable_stock
+                        : i.sku}{" "}
+                      · {money(i.next_price ?? i.selling_price_paise)}
                     </option>
                   ))}
               </select>
@@ -195,8 +267,18 @@ export function PharmacySale({ catalog, prescription, onClose, onSaved }) {
             Add item
           </Button>
         )}
+        {owner && (
+          <Field
+            label="Owner discount before GST (₹)"
+            type="number"
+            min="0"
+            step=".01"
+            value={discount}
+            onChange={(e) => reducePrice(e.target.value)}
+          />
+        )}
         <div className="total-line">
-          <span>Subtotal before any applicable tax</span>
+          <span>Estimate with GST, before discounts</span>
           <strong>{money(total)}</strong>
         </div>
         <p className="muted">
@@ -265,12 +347,34 @@ export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
               {data.invoice.invoice_no} · {dateOnly(data.invoice.created_at)}
             </p>
           </div>
+          {data.invoice.seller && (
+            <div className="bill-seller">
+              <strong>{data.invoice.seller.name}</strong>
+              <div>
+                {[data.invoice.seller.address, data.invoice.seller.phone]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+              <div>
+                {[
+                  data.invoice.seller.gstin &&
+                    "GSTIN " + data.invoice.seller.gstin,
+                  data.invoice.seller.licence &&
+                    "Licence " + data.invoice.seller.licence,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+          )}
           <div className="invoice-heading">
             <div>
               <span className="eyebrow">BILLED TO</span>
-              <h3>{data.invoice.patient_name}</h3>
+              <h3>{data.invoice.patient_name || "Walk-in"}</h3>
               <p>
-                {data.invoice.patient_no} · {data.invoice.phone}
+                {[data.invoice.patient_no, data.invoice.phone]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <p>
                 {data.invoice.doctor_name || "Direct service"}
@@ -284,7 +388,16 @@ export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
           <Table
             rows={data.items}
             columns={[
-              { title: "Description", key: "description" },
+              {
+                title: "Description",
+                render: (r) => (
+                  <>
+                    {r.description}
+                    {r.hsn_code && <small>HSN {r.hsn_code}</small>}
+                    {r.mrp_paise > 0 && <small>MRP {money(r.mrp_paise)}</small>}
+                  </>
+                ),
+              },
               { title: "Quantity", key: "quantity" },
               { title: "Rate", render: (r) => money(r.unit_price_paise) },
               { title: "Tax %", render: (r) => Number(r.tax_bps) / 100 },
@@ -311,7 +424,7 @@ export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
               <h3>Dispensed batches</h3>
               <Table
                 rows={data.batches}
-                rowKey="batch_no"
+                rowKey="id"
                 columns={[
                   { title: "Medicine", key: "name" },
                   { title: "Batch", key: "batch_no" },
@@ -342,7 +455,8 @@ export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
               <Button variant="secondary" onClick={() => window.print()}>
                 Print invoice
               </Button>
-              {canWrite && ["owner", "accountant"].includes(user.role) &&
+              {canWrite &&
+                ["owner", "accountant"].includes(user.role) &&
                 Number(data.invoice.paid_paise) > 0 && (
                   <Button
                     variant="text"
@@ -357,160 +471,90 @@ export function InvoiceDetail({ id, user, onClose, onSaved, canWrite = true }) {
                   </Button>
                 )}
             </div>
-            {canWrite && (Number(data.invoice.balance_paise) > 0 || mode === "refund") && (
-              <form
-                onSubmit={submit}
-                className="payment-form"
-                key={version + "-" + mode}
-              >
-                <h3>
-                  {mode === "refund"
-                    ? "Record refund"
-                    : "Record received payment"}
-                </h3>
-                <p className="muted">
-                  This records a payment already received or returned. It does
-                  not charge a bank account or process a UPI transfer.
-                </p>
-                {mode === "refund" && (
-                  <div className="refund-impact" role="note" aria-label="Refund and booking impact">
-                    <strong>Before you record a refund</strong>
-                    <p>
-                      This is a ledger entry for money already returned; it does
-                      not make a bank/UPI transfer. Refunding an amount increases
-                      the invoice balance due by that amount. If this bill is
-                      linked to an appointment, its booking and queue token
-                      remain unchanged. Cancel a visit separately through the
-                      Appointments screen if necessary. Check-in requires full
-                      payment of any outstanding balance.
-                    </p>
-                  </div>
-                )}
-                <div className="form-grid">
-                  <Field
-                    label="Amount (₹)"
-                    name="amount"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    max={
-                      Number(
-                        mode === "refund"
-                          ? data.invoice.paid_paise
-                          : data.invoice.balance_paise,
-                      ) / 100
-                    }
-                    defaultValue={
-                      Number(
-                        mode === "refund"
-                          ? data.invoice.paid_paise
-                          : data.invoice.balance_paise,
-                      ) / 100
-                    }
-                    required
-                  />
-                  <Field label="Method">
-                    <select name="method">
-                      <option value="cash">Cash</option>
-                      <option value="upi">UPI</option>
-                      <option value="card">Card</option>
-                      <option value="bank">Bank transfer</option>
-                    </select>
-                  </Field>
-                  <Field label="Transaction reference" name="reference" />
+            {canWrite &&
+              (Number(data.invoice.balance_paise) > 0 || mode === "refund") && (
+                <form
+                  onSubmit={submit}
+                  className="payment-form"
+                  key={version + "-" + mode}
+                >
+                  <h3>
+                    {mode === "refund"
+                      ? "Record refund"
+                      : "Record received payment"}
+                  </h3>
+                  <p className="muted">
+                    This records a payment already received or returned. It does
+                    not charge a bank account or process a UPI transfer.
+                  </p>
                   {mode === "refund" && (
-                    <Field
-                      label="Refund reason"
-                      name="reason"
-                      required
-                      minLength={3}
-                    />
+                    <div
+                      className="refund-impact"
+                      role="note"
+                      aria-label="Refund and booking impact"
+                    >
+                      <strong>Before you record a refund</strong>
+                      <p>
+                        This is a ledger entry for money already returned; it
+                        does not make a bank/UPI transfer. Refunding an amount
+                        increases the invoice balance due by that amount. If
+                        this bill is linked to an appointment, its booking and
+                        queue token remain unchanged. Cancel a visit separately
+                        through the Appointments screen if necessary. Check-in
+                        requires full payment of any outstanding balance.
+                      </p>
+                    </div>
                   )}
-                </div>
-                <ErrorBox error={payError} />
-                <Button busy={busy}>
-                  {mode === "refund" ? "Record refund" : "Record payment"}
-                </Button>
-              </form>
-            )}
+                  <div className="form-grid">
+                    <Field
+                      label="Amount (₹)"
+                      name="amount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      max={
+                        Number(
+                          mode === "refund"
+                            ? data.invoice.paid_paise
+                            : data.invoice.balance_paise,
+                        ) / 100
+                      }
+                      defaultValue={
+                        Number(
+                          mode === "refund"
+                            ? data.invoice.paid_paise
+                            : data.invoice.balance_paise,
+                        ) / 100
+                      }
+                      required
+                    />
+                    <Field label="Method">
+                      <select name="method">
+                        <option value="cash">Cash</option>
+                        <option value="upi">UPI</option>
+                        <option value="card">Card</option>
+                        <option value="bank">Bank transfer</option>
+                      </select>
+                    </Field>
+                    <Field label="Transaction reference" name="reference" />
+                    {mode === "refund" && (
+                      <Field
+                        label="Refund reason"
+                        name="reason"
+                        required
+                        minLength={3}
+                      />
+                    )}
+                  </div>
+                  <ErrorBox error={payError} />
+                  <Button busy={busy}>
+                    {mode === "refund" ? "Record refund" : "Record payment"}
+                  </Button>
+                </form>
+              )}
           </div>
         </>
       )}
-    </Modal>
-  );
-}
-export function ReceiveStock({ catalog, onClose, onSaved }) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    const f = Object.fromEntries(new FormData(e.currentTarget));
-    try {
-      await api("/inventory/receive", {
-        method: "POST",
-        body: {
-          ...f,
-          item_id: Number(f.item_id),
-          supplier_id: Number(f.supplier_id) || null,
-          quantity: Number(f.quantity),
-          cost_price_paise: paise(f.cost),
-        },
-      });
-      onSaved("Stock received");
-      onClose();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal title="Receive stock" onClose={onClose}>
-      <form onSubmit={submit}>
-        <Field label="Inventory item">
-          <select name="item_id" required>
-            {catalog.items.map((i) => (
-              <option value={i.id} key={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Supplier">
-          <select name="supplier_id">
-            <option value="">Choose supplier</option>
-            {catalog.suppliers.map((s) => (
-              <option value={s.id} key={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="form-grid">
-          <Field label="Batch number" name="batch_no" required />
-          <Field label="Expiry date" name="expires_on" type="date" required />
-          <Field
-            label="Received quantity"
-            name="quantity"
-            type="number"
-            min="1"
-            required
-          />
-          <Field
-            label="Cost per unit (₹)"
-            name="cost"
-            type="number"
-            min="0"
-            step=".01"
-            required
-          />
-        </div>
-        <ErrorBox error={error} />
-        <div className="form-actions">
-          <Button busy={busy}>Receive batch</Button>
-        </div>
-      </form>
     </Modal>
   );
 }
