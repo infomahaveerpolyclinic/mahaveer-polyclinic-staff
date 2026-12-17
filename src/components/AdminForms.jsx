@@ -115,7 +115,8 @@ export function CatalogForm({
     [error, setError] = useState("");
   const [itemKind, setItemKind] = useState(record?.kind || defaults.kind);
   const needsImage =
-    (type === "tests" || (type === "items" && itemKind === "medicine")) &&
+    (type === "tests" ||
+      (!purchase && type === "items" && itemKind === "medicine")) &&
     (!record || Boolean(record.image_url));
   async function submit(e) {
     e.preventDefault();

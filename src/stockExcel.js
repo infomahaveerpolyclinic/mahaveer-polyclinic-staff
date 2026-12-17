@@ -43,12 +43,13 @@ const relationships = (links) =>
         .join("") +
       "</Relationships>",
   );
-export function template() {
+export function template(options) {
+  const columns = options?.columns || fields;
   const sheet =
     '<worksheet xmlns="' +
     ns +
     '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>' +
-    fields
+    columns
       .map(
         ([key, , width], i) =>
           '<col min="' +
@@ -67,7 +68,7 @@ export function template() {
       )
       .join("") +
     '</cols><sheetData><row r="1" ht="24" customHeight="1">' +
-    fields
+    columns
       .map(
         ([, name], i) =>
           '<c r="' +
@@ -88,7 +89,9 @@ export function template() {
         ns +
         '" xmlns:r="' +
         rel +
-        '"><sheets><sheet name="Stock" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        '"><sheets><sheet name="' +
+        (options?.columns ? "Products" : "Stock") +
+        '" sheetId="1" r:id="rId1"/></sheets></workbook>',
     ),
     "xl/_rels/workbook.xml.rels": relationships([
       ["worksheet", "worksheets/sheet1.xml"],
@@ -107,7 +110,7 @@ export function template() {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
   );
-  link.download = "Mahaveer_Stock.xlsx";
+  link.download = options?.filename || "Mahaveer_Stock.xlsx";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
@@ -139,7 +142,8 @@ Object.assign(dict, {
   manufacturer: "manufacturer",
   rx: "rx",
 });
-export async function readStock(file) {
+export async function readStock(file, products) {
+  const lookup = products || dict;
   if (
     !file ||
     !file.name.toLowerCase().endsWith(".xlsx") ||
@@ -203,7 +207,7 @@ export async function readStock(file) {
             : v,
       ).trim();
       if (first) {
-        const key = dict[norm(v)];
+        const key = Object.hasOwn(lookup, norm(v)) ? lookup[norm(v)] : null;
         if (key) {
           if (Object.values(headers).includes(key))
             throw Error("Repeated column: " + v);
@@ -218,7 +222,13 @@ export async function readStock(file) {
       if (v) entry[key] = key === "expires_on" ? expiry(v) : v;
     }
     if (first) {
-      if (
+      if (products) {
+        if (
+          !Object.values(headers).includes("code") ||
+          !Object.values(headers).includes("image")
+        )
+          throw Error("Use Website products workbook with SKU and Image Name.");
+      } else if (
         !["batch_no", "expires_on", "qty", "sale", "cost"].every((key) =>
           Object.values(headers).includes(key),
         ) ||
@@ -228,9 +238,12 @@ export async function readStock(file) {
           "Missing headers. Use the template with code or barcode, batch, expiry, Qty, PGRate and SRate.",
         );
       first = false;
-    } else if (Object.keys(entry).length) rows.push(entry);
+    } else if (Object.keys(entry).length) {
+      if (products) entry.row = row.getAttribute("r") || rows.length + 2;
+      rows.push(entry);
+    }
   }
   if (!rows.length || rows.length > 250)
-    throw Error("Include 1 to 250 stock rows on the Stock sheet.");
+    throw Error("Include 1 to 250 rows on the first sheet.");
   return rows;
 }

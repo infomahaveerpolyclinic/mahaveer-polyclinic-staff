@@ -29,17 +29,8 @@ function review(r, lookup, seen) {
   const item = lookup.get(norm(r.code || r.barcode));
   const errors = [];
   if (!norm(r.code || r.barcode)) errors.push("Enter a code");
-  if (
-    !item &&
-    !(
-      r.code &&
-      r.name &&
-      r.pack &&
-      /^https:\/\//i.test(r.image_url || "") &&
-      /^(yes|no)$/i.test(r.rx || "")
-    )
-  )
-    errors.push("New product needs code, name, pack, Rx and image URL");
+  if (!item && !(r.code && r.name && r.pack && /^(yes|no)$/i.test(r.rx || "")))
+    errors.push("New product needs code, name, pack and Rx");
   if (r.rx && !/^(yes|no)$/i.test(r.rx)) errors.push("Use Yes or No for Rx");
   if (
     item &&
@@ -79,6 +70,8 @@ function review(r, lookup, seen) {
     )
       errors.push("Check " + k);
   }
+  if (item?.kind !== "consumable" && +r.sale === 0)
+    errors.push("Enter a positive SRate");
   const base = paise(r.cost) * Number(r.qty);
   const off = Math.round((base * paise(r.discount)) / 10000);
   const tax = Math.round(((base - off) * paise(r.gst)) / 10000);
@@ -96,7 +89,7 @@ function review(r, lookup, seen) {
     manufacturer: r.manufacturer,
     category: r.category,
     prescription_required: r.rx ? norm(r.rx) === "yes" : undefined,
-    image_url: !item ? r.image_url : undefined,
+    image_url: !item && r.image_url ? r.image_url : undefined,
     batch_no: r.batch_no,
     expires_on: r.expires_on,
     quantity: +r.qty,
@@ -314,6 +307,7 @@ export function StockEntry({ catalog, onClose, onSaved, upload }) {
           </div>
           <p className="desk-note">
             {source ? source + " · " : ""}Enter rows or import up to 250 lines.
+            Photos are optional here. Publish new medicines in Website products.
             Use dates YYYY-MM-DD or MM/YYYY in Excel. PGRate and SRate exclude
             GST. MRP includes GST. Enter percentages as numbers, e.g. 5 for 5%.
           </p>

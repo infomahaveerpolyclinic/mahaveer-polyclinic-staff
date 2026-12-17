@@ -232,8 +232,8 @@ export function PharmacySale({
                   .map((i) => (
                     <option value={i.id} key={i.id}>
                       {i.name} · {i.pack || i.unit} ·{" "}
-                      {i.sellable_stock !== undefined
-                        ? "Stock " + i.sellable_stock
+                      {i.available_stock !== undefined
+                        ? "Stock " + i.available_stock
                         : i.sku}{" "}
                       · {money(i.next_price ?? i.selling_price_paise)}
                     </option>
@@ -570,7 +570,8 @@ export function AdjustStock({ batch, onClose, onSaved }) {
         method: "POST",
         body: {
           batch_id: Number(batch.id),
-          quantity: Number(f.get("quantity")),
+          quantity: Number(f.get("quantity")) - Number(batch.quantity),
+          expected_quantity: Number(batch.quantity),
           reason: f.get("reason"),
         },
       });
@@ -585,11 +586,16 @@ export function AdjustStock({ batch, onClose, onSaved }) {
   return (
     <Modal title="Adjust batch stock" onClose={onClose}>
       <p>
-        {batch.name} · {batch.batch_no} · Current quantity {batch.quantity}
+        {batch.name} · {batch.batch_no} · Current quantity {batch.quantity}. For
+        incoming stock, use Receive stock with a supplier bill.
       </p>
       <form onSubmit={submit}>
         <Field
-          label="Change in quantity (negative to remove)"
+          label="Counted quantity after loss or damage"
+          min="0"
+          max={Number(batch.quantity) - 1}
+          step="1"
+          defaultValue={batch.quantity}
           name="quantity"
           type="number"
           required

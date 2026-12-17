@@ -5,7 +5,7 @@ import { label } from "./api";
 const groups = [
   ["Daily operations", ["overview", "queue", "appointments", "patients", "requests", "refreshments"]],
   ["Clinical services", ["crm", "doctors", "lab", "lab-exchange", "rehab"]],
-  ["Pharmacy & stock", ["orders", "pharmacy", "inventory", "purchases"]],
+  ["Pharmacy & stock", ["orders", "pharmacy", "inventory", "products", "purchases"]],
   ["Billing & reporting", ["payment-review", "billing", "insights", "reports"]],
   ["Administration", ["catalog", "users", "operations", "settings", "alerts", "audit"]],
 ];

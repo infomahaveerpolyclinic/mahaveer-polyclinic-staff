@@ -1,3 +1,5 @@
+import { WebsiteProducts } from "./WebsiteProducts";
+import { Store as WebStore } from "lucide-react";
 import { PageAccess, canUsePage } from "./PageAccess";
 import { WriteOnlyPage } from "./WriteOnlyPage";
 import { Experience, PasswordInput } from "./Experience";
@@ -104,7 +106,12 @@ const routes = [
     FlaskConical,
     ["owner", "lab", "lab_manager"],
   ],
-  ["refreshments", OWNER_PORTAL ? "Refreshment inventory" : "Refreshment counter", Plus, ["owner", "receptionist"]],
+  [
+    "refreshments",
+    OWNER_PORTAL ? "Refreshment inventory" : "Refreshment counter",
+    Plus,
+    ["owner", "receptionist"],
+  ],
   ["insights", "Clinic performance", BarChart3, ["owner", "accountant"]],
   [
     "alerts",
@@ -178,6 +185,12 @@ const routes = [
     "Physiotherapy",
     Activity,
     ["owner", "receptionist", "doctor", "physio"],
+  ],
+  [
+    "products",
+    "Website products",
+    WebStore,
+    ["owner", "pharmacy", "inventory"],
   ],
   ["inventory", "Inventory", Package, ["owner", "pharmacy", "inventory"]],
   [
@@ -342,7 +355,9 @@ function App() {
       if (event.key === "Escape") closeNavigation();
     };
     const desktop = matchMedia("(min-width: 901px)");
-    const onResize = () => { if (desktop.matches) closeNavigation(); };
+    const onResize = () => {
+      if (desktop.matches) closeNavigation();
+    };
     document.addEventListener("keydown", onKeyDown);
     desktop.addEventListener("change", onResize);
     return () => {
@@ -400,7 +415,9 @@ function App() {
           else if (reloading) notify(e.message, "error");
         }
       })
-      .finally(() => { if (alive) setReloading(false); });
+      .finally(() => {
+        if (alive) setReloading(false);
+      });
     return () => {
       alive = false;
     };
@@ -408,12 +425,19 @@ function App() {
   useEffect(() => {
     if (!user || user.role === "owner") return;
     let alive = true;
-    const loadAccess = () => api("/auth/me").then(({ user: current }) => {
-      if (!alive) return;
-      setUser((previous) => previous && JSON.stringify(previous.page_access) !== JSON.stringify(current.page_access)
-        ? current
-        : previous);
-    }).catch(() => {});
+    const loadAccess = () =>
+      api("/auth/me")
+        .then(({ user: current }) => {
+          if (!alive) return;
+          setUser((previous) =>
+            previous &&
+            JSON.stringify(previous.page_access) !==
+              JSON.stringify(current.page_access)
+              ? current
+              : previous,
+          );
+        })
+        .catch(() => {});
     const timer = setInterval(loadAccess, 30_000);
     window.addEventListener("focus", loadAccess);
     return () => {
@@ -437,7 +461,15 @@ function App() {
       if (
         !document.hidden &&
         !document.querySelector("dialog[open]") &&
-        ["overview", "appointments", "lab", "pharmacy"].includes(page)
+        [
+          "overview",
+          "appointments",
+          "lab",
+          "pharmacy",
+          "products",
+          "inventory",
+          "orders",
+        ].includes(page)
       )
         refresh();
     }, 45000);
@@ -448,7 +480,10 @@ function App() {
     setPage(p);
     setMobile(false);
     window.scrollTo(0, 0);
-    if (mobile) requestAnimationFrame(() => document.getElementById("workspace")?.focus());
+    if (mobile)
+      requestAnimationFrame(() =>
+        document.getElementById("workspace")?.focus(),
+      );
   };
   const login = (d) => {
     setCSRF(d.csrfToken);
@@ -487,6 +522,9 @@ function App() {
   const allowed = routes.filter(
     (r) =>
       r[3].includes(user.role) &&
+      (r[0] !== "products" ||
+        (canUsePage(user, "inventory", "read") &&
+          canUsePage(user, "products", "read"))) &&
       (canUsePage(user, r[0], "read") || canUsePage(user, r[0], "write")) &&
       (OWNER_PORTAL ||
         !["catalog", "users", "audit", "settings", "operations"].includes(
@@ -495,7 +533,9 @@ function App() {
   );
   const active = allowed.some((r) => r[0] === page) ? page : allowed[0]?.[0];
   const canRead = canUsePage(user, active, "read");
-  const canWrite = canUsePage(user, active, "write");
+  const canWrite =
+    canUsePage(user, active, "write") &&
+    (active !== "products" || canUsePage(user, "inventory", "write"));
   const canReadBills = canUsePage(user, "billing", "read");
   const canWriteBills = canUsePage(user, "billing", "write");
   const props = {
@@ -530,6 +570,7 @@ function App() {
     pharmacy: Pharmacy,
     billing: Billing,
     inventory: Inventory,
+    products: WebsiteProducts,
     rehab: Rehab,
     requests: Requests,
     reports: Reports,
@@ -541,7 +582,14 @@ function App() {
   const Current = components[active];
   return (
     <div
-      className={"app-shell " + (OWNER_PORTAL ? "owner-shell" : "staff-shell") + " page-" + active + " role-" + user.role}
+      className={
+        "app-shell " +
+        (OWNER_PORTAL ? "owner-shell" : "staff-shell") +
+        " page-" +
+        active +
+        " role-" +
+        user.role
+      }
     >
       <a
         href="#workspace"
@@ -553,9 +601,7 @@ function App() {
       >
         Skip navigation
       </a>
-      {mobile && (
-        <div className="sidebar-backdrop" onClick={closeNavigation} />
-      )}
+      {mobile && <div className="sidebar-backdrop" onClick={closeNavigation} />}
       <SidebarNav
         allowed={allowed}
         active={active}
@@ -609,7 +655,11 @@ function App() {
               <RefreshCw size={16} className={reloading ? "spin" : undefined} />
             </button>
             {canUsePage(user, "alerts", "read") && (
-              <button className="icon-btn" aria-label="Open alerts" onClick={() => navigate("alerts")}>
+              <button
+                className="icon-btn"
+                aria-label="Open alerts"
+                onClick={() => navigate("alerts")}
+              >
                 <MessageSquare size={18} />
               </button>
             )}
@@ -623,9 +673,17 @@ function App() {
               text="Your account is using a temporary password."
             />
           ) : !Current ? (
-            <Empty title="No workspaces assigned" text="Ask the owner to enable the pages you need." />
+            <Empty
+              title="No workspaces assigned"
+              text="Ask the owner to enable the pages you need."
+            />
           ) : !canRead ? (
-            <WriteOnlyPage key={active} page={active} title={allowed.find((route) => route[0] === active)[1]} {...props} />
+            <WriteOnlyPage
+              key={active}
+              page={active}
+              title={allowed.find((route) => route[0] === active)[1]}
+              {...props}
+            />
           ) : (
             <PageAccess.Provider value={{ canWrite }}>
               {!canWrite && <span className="access-label">Read only</span>}
@@ -639,8 +697,15 @@ function App() {
         </main>
       </div>
       {toast && (
-        <div className={"toast toast-" + toast.kind} role={toast.kind === "error" ? "alert" : "status"}>
-          {toast.kind === "error" ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+        <div
+          className={"toast toast-" + toast.kind}
+          role={toast.kind === "error" ? "alert" : "status"}
+        >
+          {toast.kind === "error" ? (
+            <AlertCircle size={18} />
+          ) : (
+            <CheckCircle2 size={18} />
+          )}
           {toast.message}
           <button
             onClick={() => setToast(null)}
