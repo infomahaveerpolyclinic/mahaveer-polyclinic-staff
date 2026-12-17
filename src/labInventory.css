@@ -1,0 +1,543 @@
+/* The inventory is a single list, with compact controls above it. */
+.li-stock,
+.li-detail,
+.li-editor {
+  color: #1e3450;
+  font-size: 14px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.li-stock {
+  container-type: inline-size;
+}
+.li-stock button,
+.li-segment button {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.li-stock button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.li-tools,
+.li-search,
+.li-summary,
+.li-summary button,
+.li-actions,
+.li-foot,
+.li-foot div,
+.li-end,
+.li-type,
+.li-segment,
+.li-type label,
+.li-check,
+.li-detail-head,
+.li-state,
+.li-parts label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.li-tools {
+  flex-wrap: wrap;
+}
+.li-tools select,
+.li-search,
+.li-tools .li-quiet {
+  background: white;
+  color: #314865;
+  border: 1px solid #d8e1ef;
+  border-radius: 9px;
+  height: 41px;
+  padding: 0 12px;
+  font-size: 13px;
+  width: auto;
+  min-width: 0;
+}
+.li-tools select {
+  max-width: 196px;
+}
+.li-search {
+  flex: 1 1 230px;
+  color: #607391;
+}
+.li-search input[type="search"] {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-size: 14px;
+}
+.li-search:focus-within {
+  outline: 2px solid #a1bfec;
+  outline-offset: 1px;
+}
+.li-summary,
+.li-foot,
+.li-type {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.li-summary {
+  margin: 15px 0 12px;
+  color: #51627e;
+  font-size: 13px;
+}
+.li-summary b {
+  color: #253955;
+}
+.li-summary button {
+  color: #36629b;
+}
+.li-sheet {
+  background: white;
+  border: 1px solid #dfe6f1;
+  overflow: hidden;
+  border-radius: 13px;
+}
+.li-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.33fr) 0.57fr 0.8fr minmax(
+      123px,
+      1fr
+    ) 78px;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border-bottom: 1px solid #e7edf5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.li-columns {
+  font-size: 12px;
+  color: #516883;
+  font-weight: 550;
+  background: #f3f7fc;
+  padding-block: 11px;
+}
+.li-columns span:last-child {
+  text-align: center;
+}
+article.li-row:hover {
+  background: #f9fbfe;
+}
+.li-row .li-product {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 13px;
+  min-width: 0;
+}
+.li-row .li-product > span:last-child {
+  min-width: 0;
+}
+.li-product strong {
+  display: block;
+  font-weight: 610;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.li-picture {
+  flex: none;
+  width: 60px;
+  height: 52px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #f2f6fb;
+  border: 1px solid #ebeff6;
+  color: #637da1;
+  border-radius: 9px;
+}
+.li-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+  display: block;
+}
+.li-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.li-stock small,
+.li-price del,
+.li-editor small,
+.li-detail small {
+  display: block;
+  color: #5c708b;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.li-stock .li-state {
+  font-size: 12px;
+  gap: 7px;
+}
+.li-stock .li-toggle {
+  width: 33px;
+  height: 32px;
+  position: relative;
+  flex: none;
+}
+.li-toggle:before {
+  content: "";
+  position: absolute;
+  border-radius: 14px;
+  inset: 6px 0;
+  background: #8394aa;
+}
+.li-toggle i {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  position: absolute;
+  left: 3px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0002;
+}
+.li-toggle[aria-checked="true"]:before {
+  background: #147867;
+}
+.li-toggle[aria-checked="true"] i {
+  left: 16px;
+}
+.li-actions {
+  gap: 4px;
+  justify-content: center;
+}
+.li-actions button,
+.li-foot button {
+  height: 34px;
+  width: 34px;
+  border-radius: 8px;
+  color: #456187;
+}
+.li-actions .li-delete {
+  color: #99525f;
+}
+.li-stock button.li-quiet:enabled:hover,
+.li-actions button:hover,
+.li-foot button:enabled:hover {
+  background: #eaf1fc;
+}
+.li-actions button.li-delete:hover {
+  background: #ffedee;
+}
+.li-stock .li-product:hover strong {
+  color: #315f9e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.li-foot {
+  padding: 11px 18px;
+  color: #50627b;
+  font-size: 13px;
+}
+.li-foot small {
+  margin: 0;
+}
+dialog.modal.wide:has(.li-editor) {
+  width: min(820px, calc(100vw - 24px));
+  padding: 22px 24px 0;
+}
+dialog.modal:has(.li-editor) .modal-head {
+  margin-bottom: 16px;
+}
+.li-editor .li-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px 18px;
+  margin: 0;
+  padding: 0 0 20px;
+  border: none;
+  min-width: 0;
+}
+.li-full {
+  grid-column: 1/-1;
+}
+.li-segment {
+  background: #f1f5fb;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 3px;
+}
+.li-segment button {
+  padding: 7px 13px;
+  font-size: 13px;
+  border-radius: 7px;
+  color: #465773;
+}
+.li-segment button[aria-pressed="true"] {
+  background: #fff;
+  color: #253d67;
+  box-shadow: 0 1px 4px #22354f1c;
+  font-weight: 600;
+}
+.li-segment button:disabled {
+  cursor: default;
+}
+.li-editor .field,
+.li-file {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  margin: 0;
+}
+.li-editor .field > span,
+.li-file,
+.li-editor label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #354969;
+}
+.li-editor :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  margin: 0;
+  line-height: 1.4;
+  border: 1px solid #dbe3f0;
+  border-radius: 8px;
+  box-shadow: none;
+  min-height: 38px;
+  background: #fff;
+  color: #172d48;
+  font-size: 14px;
+}
+.li-editor input[readonly],
+.li-editor textarea[readonly] {
+  background: #f4f7fa;
+  color: #506480;
+}
+.li-editor input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #416aaa;
+  flex: none;
+}
+.li-photo {
+  display: grid;
+  grid-template-columns: 76px 1.1fr 1fr;
+  align-items: center;
+  gap: 14px;
+  background: #f5f8fc;
+  border: 1px solid #e6edfa;
+  border-radius: 12px;
+  padding: 13px;
+}
+.li-photo .li-picture {
+  width: 76px;
+  height: 76px;
+  background: white;
+}
+.li-photo .li-picture img,
+.li-detail .li-picture img {
+  object-fit: contain;
+}
+.li-editor .li-file input[type="file"] {
+  font-size: 12px;
+  padding: 6px;
+}
+.li-photo > div {
+  min-width: 0;
+}
+.li-parts {
+  padding: 14px;
+  border: 1px solid #d7e3f2;
+  border-radius: 10px;
+}
+.li-parts input[type="search"] {
+  margin: 10px 0;
+}
+.li-parts > div {
+  max-height: 164px;
+  overflow: auto;
+}
+.li-parts label {
+  padding: 7px 4px;
+  border-top: 1px solid #edf1f8;
+}
+.li-parts label small {
+  margin: 0 4px 0 auto;
+}
+.li-save {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  border-top: 1px solid #dde6f1;
+  padding: 12px 0;
+  z-index: 2;
+}
+.li-save .error {
+  max-height: 20vh;
+  overflow: auto;
+}
+.li-detail,
+.li-change {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.li-detail .li-picture {
+  width: 110px;
+  height: 85px;
+}
+.li-detail-head {
+  gap: 16px;
+}
+.li-detail p {
+  margin: 0;
+  line-height: 1.6;
+}
+.li-detail h3 {
+  margin: 3px 0 0;
+  font-size: 15px;
+}
+.li-change {
+  gap: 1px;
+  padding-top: 9px;
+  border-top: 1px solid #e5ebf4;
+}
+.li-end {
+  justify-content: flex-end;
+}
+.li-detail .li-danger {
+  background: #a33145;
+  color: #fff;
+}
+@container (max-width:950px) {
+  .li-row {
+    grid-template-columns: 2fr 1.1fr 0.5fr 0.8fr 118px 70px;
+    gap: 8px;
+    padding: 12px;
+  }
+  .li-tools .li-search {
+    flex-basis: 100%;
+  }
+  .li-picture {
+    width: 48px;
+    height: 48px;
+  }
+  .li-tools select {
+    flex: 1;
+    max-width: none;
+  }
+}
+@container (max-width:780px) {
+  .li-sheet {
+    overflow: visible;
+  }
+  .li-columns {
+    display: none;
+  }
+  article.li-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "test price" "sample time" "state buttons";
+    padding: 15px;
+    gap: 9px 12px;
+  }
+  .li-product {
+    grid-area: test;
+  }
+  .li-price {
+    grid-area: price;
+    text-align: right;
+    align-self: start;
+  }
+  .li-sample {
+    grid-area: sample;
+  }
+  .li-sample small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .li-time {
+    grid-area: time;
+    text-align: right;
+  }
+  .li-time:before {
+    content: "In ";
+  }
+  .li-actions {
+    grid-area: buttons;
+    justify-content: flex-end;
+  }
+  .li-actions button {
+    background: #f3f6fb;
+    width: 38px;
+    height: 38px;
+  }
+  .li-state {
+    grid-area: state;
+  }
+  .li-toggle {
+    margin-right: 4px;
+  }
+  .li-tools select {
+    flex: 1 1 35%;
+    max-width: 100%;
+  }
+  .li-product strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 640px) {
+  .li-editor .li-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  dialog.modal.wide:has(.li-editor) {
+    padding: 14px 15px 0;
+  }
+  .li-photo {
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 9px;
+    gap: 10px;
+  }
+  .li-photo .li-picture {
+    width: 52px;
+    height: 58px;
+  }
+  .li-photo .field {
+    grid-column: 1/-1;
+  }
+  .li-editor .li-type {
+    gap: 14px;
+  }
+  .li-save .li-end {
+    flex-wrap: wrap;
+  }
+  .li-tabs {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .app-shell .desk-tabs.li-tabs button {
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+}
+
+.li-editor .li-clear-file {
+  display: block;
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: #2a5892;
+  text-decoration: underline;
+  cursor: pointer;
+}

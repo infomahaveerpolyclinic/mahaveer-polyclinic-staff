@@ -1,3 +1,4 @@
+import { LabInventory, hasLabInventory } from "./LabInventory";
 import { Sales } from "./Commerce";
 import { canUsePage } from "./PageAccess";
 import PieChart from "./components/PieChart";
@@ -1007,14 +1008,17 @@ export function Labs({ user, catalog, version, refresh, notify, openInvoice }) {
   const { data, error, loading } = useLoad("/lab-orders", version),
     [q, search] = useState(""),
     [mode, filter] = useState(""),
-    [history, toggle] = useState(false),
-    [test, edit] = useState(false),
+    [tab, switchTab] = useState("orders"),
+    [inventoryPanel, setInventoryPanel] = useState(null),
     [status, setStatus] = useState(""),
     [newOrder, setNewOrder] = useState(false),
     [selected, setSelected] = useState(null);
   const canBill =
     canUsePage(user, "billing", "read") &&
     ["owner", "lab", "lab_manager"].includes(user.role);
+  const inventoryAllowed = hasLabInventory(user);
+  const inventoryOpen = tab === "inventory" && inventoryAllowed;
+  function changeLabTab(next) { setInventoryPanel(null); switchTab(next); }
   const matches = (data || []).filter(
     (r) =>
       (!mode || r.collection_mode === mode) &&
@@ -1035,35 +1039,26 @@ export function Labs({ user, catalog, version, refresh, notify, openInvoice }) {
         title="Laboratory"
 
         action={
-          <div className="desk-tools">
-            {user.role === "owner" && (
-              <Button variant="secondary" onClick={() => edit(true)}>
-                + Test or checkup
-              </Button>
-            )}
+          inventoryOpen ? (
+            <Button write onClick={()=>setInventoryPanel({type:"edit",row:null})}>
+              <Plus size={17}/> Add test or checkup
+            </Button>
+          ) : (
             <Button write onClick={() => setNewOrder(true)}>
               <Plus size={17} /> New lab order
             </Button>
-          </div>
+          )
         }
       />
-      {canBill && (
-        <div className="tabs desk-tabs">
-          <button
-            className={!history ? "active" : ""}
-            onClick={() => toggle(false)}
-          >
-            Lab orders
-          </button>
-          <button
-            className={history ? "active" : ""}
-            onClick={() => toggle(true)}
-          >
-            Billing history
-          </button>
-        </div>
-      )}
-      {history ? (
+      {(canBill || inventoryAllowed) && <div className="tabs desk-tabs li-tabs" role="group" aria-label="Laboratory sections">
+        {[["orders","Lab orders"],...(inventoryAllowed?[["inventory","Lab inventory"]]:[]),...(canBill?[["billing","Billing history"]]:[])].map(([key,name])=>(
+          <button key={key} className={tab===key?"active":""} aria-pressed={tab===key} onClick={()=>changeLabTab(key)}>{name}</button>
+        ))}
+      </div>}
+      {inventoryOpen ? (
+        <LabInventory user={user} version={version} refresh={refresh} notify={notify}
+          view={inventoryPanel} show={setInventoryPanel}/>
+      ) : tab==="billing"&&canBill ? (
         <Sales
           user={user}
           version={version}
@@ -1194,17 +1189,6 @@ export function Labs({ user, catalog, version, refresh, notify, openInvoice }) {
             )}
           </div>
         </>
-      )}
-      {test && (
-        <CatalogForm
-          catalog={catalog}
-          type="tests"
-          onClose={() => edit(false)}
-          onSaved={(s) => {
-            refresh();
-            notify(s);
-          }}
-        />
       )}
       {newOrder && (
         <LabOrderForm
