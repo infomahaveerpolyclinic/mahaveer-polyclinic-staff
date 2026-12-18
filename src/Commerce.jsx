@@ -27,7 +27,43 @@ function Totals({ entries }) {
     </div>
   );
 }
-export function Ledger({ user, catalog, version, refresh, notify, Form }) {
+// Keep the portal navigation usable if an unexpected purchase record cannot render.
+export class Ledger extends React.Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return <PurchaseLedger {...this.props} />;
+    return (
+      <section className="panel desk">
+        <h1>Purchases &amp; dealers</h1>
+        <ErrorBox error="Unable to display purchases. Check the bill history before repeating an entry." />
+        <Button
+          variant="secondary"
+          onClick={() => {
+            this.setState({ failed: false });
+            this.props.refresh();
+          }}
+        >
+          Try again
+        </Button>
+      </section>
+    );
+  }
+}
+
+// Older APIs can send null when a bill has no remaining lines or payments.
+const records = (value) =>
+  Array.isArray(value)
+    ? value.filter((row) => row && typeof row === "object")
+    : [];
+const billDate = (value) =>
+  value && Number.isFinite(Date.parse(value)) ? dateOnly(value) : "—";
+
+function PurchaseLedger({ user, catalog, version, refresh, notify, Form }) {
   const [q, search] = useState(""),
     [dealer, setDealer] = useState(""),
     [mode, setMode] = useState(""),
@@ -39,8 +75,23 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
     "/purchases" + (dealer ? "?dealer=" + dealer : ""),
     version,
   );
-  const supplier = catalog.suppliers.find((x) => String(x.id) === dealer);
-  const rows = (data || []).filter(
+  const suppliers = records(catalog?.suppliers);
+  const supplier = suppliers.find((x) => String(x.id) === dealer);
+  const loadError =
+    error ||
+    (!loading && !Array.isArray(data)
+      ? "Purchase history could not be loaded."
+      : "");
+  const bills = React.useMemo(
+    () =>
+      records(data).map((bill) => ({
+        ...bill,
+        lines: records(bill.lines),
+        payments: records(bill.payments),
+      })),
+    [data],
+  );
+  const rows = bills.filter(
     (b) =>
       (!mode ||
         (mode === "due" && b.balance_paise > 0) ||
@@ -123,7 +174,7 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
             onChange={(e) => setDealer(e.target.value)}
           >
             <option value="">All dealers</option>
-            {catalog.suppliers.map((s) => (
+            {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -163,8 +214,14 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
             )}
           </div>
         )}
-        <ErrorBox error={error} />
-        {loading ? (
+        {loadError ? (
+          <div className="desk-tools">
+            <ErrorBox error={loadError} />
+            <Button variant="secondary" onClick={() => refresh()}>
+              Retry
+            </Button>
+          </div>
+        ) : loading ? (
           <Loading />
         ) : (
           <>
@@ -185,7 +242,7 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
                     <>
                       <strong>{b.supplier_name}</strong>
                       <small>
-                        {b.bill_number} · {dateOnly(b.bill_date)}
+                        {b.bill_number} · {billDate(b.bill_date)}
                       </small>
                       <a
                         className="text-link"
@@ -203,12 +260,20 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
                   render: (b) => (
                     <details className="ledger-detail">
                       <summary>
-                        {b.lines.length}{" "}
-                        {b.lines.length === 1 ? "line" : "lines"} ·{" "}
-                        {b.payments.length}{" "}
+                        {b.lines.length
+                          ? b.lines.length +
+                            (b.lines.length === 1 ? " line" : " lines")
+                          : "No item details"}{" "}
+                        · {b.payments.length}{" "}
                         {b.payments.length === 1 ? "payment" : "payments"}
                       </summary>
                       <p>Received by {b.received_by}</p>
+                      {!b.lines.length && (
+                        <p>
+                          Item details are unavailable. Use View bill to check
+                          the original document.
+                        </p>
+                      )}
                       {b.lines.map((l) => (
                         <p key={l.id}>
                           <b>
@@ -216,7 +281,7 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
                           </b>
                           <small>
                             {l.manufacturer} · {l.pack} · HSN{" "}
-                            {l.hsn_code || "—"} · Exp {dateOnly(l.expires_on)}
+                            {l.hsn_code || "—"} · Exp {billDate(l.expires_on)}
                           </small>
                           {l.quantity} × {money(l.cost_price_paise)} +{" "}
                           {l.free_quantity} free
@@ -230,9 +295,9 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
                       ))}
                       {b.payments.map((p) => (
                         <p key={p.id}>
-                          {dateOnly(p.created_at)} · {p.recorded_by} ·{" "}
-                          {p.method.toUpperCase()} {p.reference} ·{" "}
-                          {money(p.amount_paise)}
+                          {billDate(p.created_at)} · {p.recorded_by} ·{" "}
+                          {String(p.method || "—").toUpperCase()} {p.reference}{" "}
+                          · {money(p.amount_paise)}
                         </p>
                       ))}
                     </details>
@@ -248,7 +313,7 @@ export function Ledger({ user, catalog, version, refresh, notify, Form }) {
                           : ""
                       }
                     >
-                      {dateOnly(b.due_date)}
+                      {billDate(b.due_date)}
                     </span>
                   ),
                 },
